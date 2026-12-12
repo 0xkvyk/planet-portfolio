@@ -1,3 +1,4 @@
+import { projects } from './content/projects'
 import { certifications } from './content/certifications'
 import { about } from './content/about'
 import './style.css'
@@ -90,6 +91,13 @@ let boatBusy = false
 let boatBoarding = false
 let boatOnDeck = false
 let boatProgress = 0
+let boatCabinState = 'outside'
+let boatCabinProgress = 0
+
+const projectsDialog =
+  document.querySelector<HTMLDialogElement>(
+    '#projects-dialog'
+  )!
 
 const boatTarget =
   226 + Math.asin(26 / 262) * 180 / Math.PI
@@ -156,6 +164,8 @@ function draw() {
     boatBoarding,
     boatOnDeck,
     boatProgress,
+    boatCabinState,
+    boatCabinProgress,
     landedCanopy,
     mountainDescending: mountainState === 'descending',
     mountainAtSummit: mountainState === 'summit',
@@ -188,7 +198,11 @@ function draw() {
 }
 
 function go(next: number, direction = 0) {
-  if (boatBusy || boatOnDeck) return
+  if (
+    boatBusy ||
+    boatOnDeck ||
+    boatCabinState !== 'outside'
+  ) return
   if (
     houseState !== 'outside' ||
     mountainState !== 'outside'
@@ -693,6 +707,8 @@ async function deployBoatLadder() {
 
   try {
     if (leaving) {
+      await leaveBoatCabin()
+
       boardBoatButton.textContent = 'Climbing down...'
 
       boatBoarding = true
@@ -743,6 +759,8 @@ async function deployBoatLadder() {
       boatOnDeck = true
       boatBoarding = false
 
+      await enterBoatCabin()
+
       boardBoatButton.textContent =
         '[ S / ↓ ] Leave expedition boat'
     }
@@ -792,3 +810,127 @@ window.addEventListener('keydown', event => {
 })
 
 draw()
+
+
+const projectsContent =
+  document.querySelector<HTMLDivElement>(
+    '#projects-content'
+  )!
+
+for (const project of projects) {
+  const card = document.createElement('article')
+  card.className = 'project-card'
+
+  const title = document.createElement('h3')
+  title.textContent = project.title
+
+  const state = document.createElement('span')
+  state.className = 'project-status'
+  state.textContent = project.status
+
+  const description = document.createElement('p')
+  description.textContent = project.description
+
+  const technologies = document.createElement('div')
+  technologies.className = 'project-technologies'
+
+  for (const technology of project.technologies) {
+    const tag = document.createElement('span')
+    tag.textContent = technology
+    technologies.append(tag)
+  }
+
+  card.append(title, state, description, technologies)
+
+  for (const [label, address] of [
+    ['View source code', project.repository],
+    ['Live demonstration', project.demo]
+  ]) {
+    if (typeof address !== 'string' ||
+        typeof label !== 'string') continue
+
+    try {
+      const url = new URL(address)
+
+      if (url.protocol === 'https:') {
+        const link = document.createElement('a')
+        link.href = url.href
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = label
+        card.append(link, document.createElement('br'))
+      }
+    } catch {
+      // Ignore invalid links.
+    }
+  }
+
+  projectsContent.append(card)
+}
+
+async function cabinStage(
+  state: string,
+  duration: number
+) {
+  boatCabinState = state
+  boatCabinProgress = 0
+
+  await animateHouse(duration, p => {
+    boatCabinProgress = p
+  })
+}
+
+async function enterBoatCabin() {
+  await cabinStage('recovering', 550)
+  await cabinStage('walking', 1200)
+  await cabinStage('opening', 400)
+  await cabinStage('entering', 450)
+  await cabinStage('closing', 400)
+
+  boatCabinState = 'inside'
+  draw()
+
+  projectsDialog.showModal()
+}
+
+async function leaveBoatCabin() {
+  if (projectsDialog.open) projectsDialog.close()
+
+  await cabinStage('exitOpening', 400)
+  await cabinStage('exiting', 450)
+  await cabinStage('exitClosing', 350)
+  await cabinStage('returning', 1200)
+
+  boatCabinState = 'outside'
+  boatCabinProgress = 0
+}
+
+document.querySelector('#leave-boat')!
+  .addEventListener('click', () => {
+    if (!boatBusy && boatOnDeck) {
+      void deployBoatLadder()
+    }
+  })
+
+projectsDialog.addEventListener('cancel', event => {
+  event.preventDefault()
+
+  if (!boatBusy && boatOnDeck) {
+    void deployBoatLadder()
+  }
+})
+
+projectsDialog.addEventListener('keydown', event => {
+  if (event.repeat || event.ctrlKey ||
+      event.altKey || event.metaKey) return
+
+  if (event.code === 'KeyS' ||
+      event.code === 'ArrowDown') {
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (!boatBusy && boatOnDeck) {
+      void deployBoatLadder()
+    }
+  }
+})

@@ -1,3 +1,4 @@
+import { paintBoatCabin } from './boat-cabin.js'
 import { paintBoardingCharacter } from './boarding-character.js'
 import { expeditionBoat } from './expedition-boat.js'
 import { landedCanopySprite, CANOPY_LIFETIME } from './landed-canopy.js'
@@ -143,7 +144,15 @@ function frame(p, opt) {
   const boardingVessel = new Buf(vessel.w, vessel.h)
   boardingVessel.d.set(vessel.d)
 
-  if (opt.boatBoarding || opt.boatOnDeck) {
+  if (opt.boatCabinState &&
+      opt.boatCabinState !== 'outside') {
+    paintBoatCabin(
+      boardingVessel,
+      opt.boatCabinState,
+      opt.boatCabinProgress || 0,
+      opt.reduced === true
+    )
+  } else if (opt.boatBoarding || opt.boatOnDeck) {
     paintBoardingCharacter(
       boardingVessel,
       opt.boatOnDeck ? 1 : (opt.boatProgress || 0)

@@ -257,3 +257,74 @@ button:hover { border-color: #f6c36a; }
   opacity: 0.8;
   cursor: default;
 }
+
+/* Captain's expedition log */
+
+#projects-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  overflow: auto;
+  color: #e5ddd0;
+  background: #0c1220;
+  border: 2px solid #c98a5e;
+  box-shadow: 6px 6px #04060b;
+}
+
+#projects-dialog::backdrop {
+  background: rgba(4, 6, 11, 0.50);
+}
+
+.ocean-kicker {
+  color: #c98a5e;
+  font: 12px monospace;
+  letter-spacing: 3px;
+}
+
+.expedition-intro {
+  color: #abb8cb;
+}
+
+.project-card {
+  padding: 20px;
+  margin: 18px 0;
+  border: 1px solid #5b3b38;
+  border-left: 4px solid #c98a5e;
+  background: #192433;
+}
+
+.project-card h3 {
+  color: #fff0c2;
+  margin-top: 0;
+}
+
+.project-status {
+  color: #f6c36a;
+  font: 12px monospace;
+}
+
+.project-technologies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+.project-technologies span {
+  padding: 5px 8px;
+  background: #0c1220;
+  border: 1px solid #373845;
+  font-size: 12px;
+}
+
+.project-card a {
+  color: #f6c36a;
+  text-decoration: underline;
+}
+
+#leave-boat {
+  margin-top: 20px;
+  border-color: #c98a5e;
+  color: #fff0c2;
+  font-family: monospace;
+}
