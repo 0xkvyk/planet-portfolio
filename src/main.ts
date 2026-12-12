@@ -1,3 +1,5 @@
+import { certifications } from './content/certifications'
+import { about } from './content/about'
 import './style.css'
 import { catalogue, resolveAnimal, arrivalAngle, type Resident } from './planet-art/wildlife.js'
 import { frame, deg, W, H } from './planet-art/scene.js'
@@ -15,7 +17,9 @@ const regions = ['City · About', 'Alps · Certifications', 'Ocean · Projects',
 let angle = 31
 
 let swimHeadLeft = false
-
+let characterMoving = false
+let characterDistance = 0
+let lastCharacterMovement = 0
 const residentsKey = 'planet:residents:v2'
 const welcomeKey = 'planet:welcomed:v2'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -46,11 +50,124 @@ function loadResidents(): Resident[] {
 
 const residents = loadResidents()
 
+
+let houseState = 'outside'
+let houseDoor = 0
+let characterInside = false
+let houseEntryOffset = 0
+
+const houseTarget = 24 +
+  Math.asin(10 / 262) * 180 / Math.PI
+
+const housePrompt =
+  document.querySelector<HTMLDivElement>('#house-prompt')!
+
+const aboutDialog =
+  document.querySelector<HTMLDialogElement>('#about-dialog')!
+
+let mountainState = 'outside'
+let mountainProgress = 0
+
+let landedCanopy: {
+  angle: number
+  born: number
+} | null = null
+
+const mountainTarget = 128
+
+const mountainPrompt =
+  document.querySelector<HTMLDivElement>(
+    '#mountain-prompt'
+  )!
+
+const certDialog =
+  document.querySelector<HTMLDialogElement>(
+    '#cert-dialog'
+  )!
+
+let boatLadder = 0
+let boatBusy = false
+
+const boatTarget =
+  226 + Math.asin(26 / 262) * 180 / Math.PI
+
+const boatPrompt =
+  document.querySelector<HTMLDivElement>('#boat-prompt')!
+
+const boardBoatButton =
+  document.querySelector<HTMLButtonElement>('#board-boat')!
+
+function nearBoatLadder() {
+  return Math.abs(
+    ((angle - boatTarget + 540) % 360) - 180
+  ) <= 3.5
+}
+
 let lastDraw = 0
 
 function draw() {
+  boatPrompt.hidden =
+    !nearBoatLadder() ||
+    houseState !== 'outside' ||
+    mountainState !== 'outside' ||
+    !form.hidden
+
+  boardBoatButton.disabled = boatBusy
+
+  if (landedCanopy &&
+      Date.now() - landedCanopy.born >= 3000) {
+    landedCanopy = null
+  }
+
+  const mountainDistance = Math.abs(
+    ((angle - mountainTarget + 540) % 360) - 180
+  )
+
+  mountainPrompt.hidden =
+    mountainState !== 'outside' ||
+    houseState !== 'outside' ||
+    mountainDistance > 4 ||
+    !form.hidden
+
+  const distance = Math.abs(
+    ((angle - houseTarget + 540) % 360) - 180
+  )
+
+  housePrompt.hidden =
+    houseState !== 'outside' || distance > 3.5
+
   lastDraw = performance.now()
-  const pixels = frame(deg(angle), { t: angle / 24, swimHeadLeft, residents, now: Date.now(), reduced }).d
+  const pixels = frame(deg(angle), {
+    t: angle / 24,
+    swimHeadLeft,
+    residents,
+    now: Date.now(),
+    reduced,
+    characterMoving,
+    houseDoor,
+    characterInside,
+    houseEntryOffset,
+    mountainActive: mountainState !== 'outside',
+    mountainProgress,
+    boatLadder,
+    landedCanopy,
+    mountainDescending: mountainState === 'descending',
+    mountainAtSummit: mountainState === 'summit',
+    houseTransition:
+      houseState === 'entering' ||
+      houseState === 'exiting',
+    houseExiting: houseState === 'exiting',
+    houseEntryProgress: houseState === 'exiting'
+      ? 1 - houseEntryOffset / 9
+      : houseEntryOffset / 9,
+
+
+    characterFrame: reduced
+      ? 0
+      : characterMoving
+        ? Math.floor(characterDistance / 6)
+        : Math.floor(performance.now() / 180)
+  }).d
   for (let i = 0; i < pixels.length; i++) {
     const colour = PAL[pixels[i]!] ?? PAL[0]!
     const offset = i * 4
@@ -65,7 +182,23 @@ function draw() {
 }
 
 function go(next: number, direction = 0) {
-  if (direction !== 0) swimHeadLeft = direction  < 0
+  if (boatBusy) return
+  if (
+    houseState !== 'outside' ||
+    mountainState !== 'outside'
+  ) return
+
+  if (direction !== 0) {
+    swimHeadLeft = direction < 0
+    characterMoving = true
+    lastCharacterMovement = performance.now()
+
+    const distance = Math.abs(
+      ((next - angle + 540) % 360) - 180
+    )
+
+    characterDistance += distance
+  }
   angle = ((next % 360) + 360) % 360
   draw()
 }
@@ -87,11 +220,16 @@ function move(now: number) {
   const right = rightKeys.some((key) => held.has(key))
   const direction = Number(right) - Number(left)
 
-  if (direction) go(angle + direction * 65 * seconds, direction)
+  if (direction) {
+    go(angle + direction * 65 * seconds, direction)
+  } else {
+    characterMoving = false
+  }
   animation = requestAnimationFrame(move)
 }
 
 function stopMoving() {
+  characterMoving = false
   held.clear()
   cancelAnimationFrame(animation)
   animation = 0
@@ -154,8 +292,466 @@ form.addEventListener('submit', (event) => {
   status.textContent = `Your ${row[0]} joined the planet. ${residents.length} of 50 residents.`
   go(target)
 })
-if (!reduced) window.setInterval(() => {
-  if (residents.length && !document.hidden && performance.now() - lastDraw >= 100) draw()
+window.setInterval(() => {
+  if (houseState === 'outside' && performance.now() - lastCharacterMovement > 150) {
+    characterMoving = false
+  }
+
+  if (!document.hidden &&
+      performance.now() - lastDraw >= 100) {
+    draw()
+  }
 }, 125)
 
 status.textContent = `${residents.length} of 50 residents.`
+
+
+// The content is deliberately independent of the rendering code.
+const aboutContent =
+  document.querySelector<HTMLDivElement>('#about-content')!
+
+const heading = document.createElement('h3')
+heading.textContent = about.name
+
+const title = document.createElement('p')
+title.textContent = about.title
+
+const intro = document.createElement('p')
+intro.textContent = about.introduction
+
+const interests = document.createElement('ul')
+
+for (const item of about.interests) {
+  const li = document.createElement('li')
+  li.textContent = item
+  interests.append(li)
+}
+
+const description = document.createElement('p')
+description.textContent = about.description
+
+aboutContent.append(
+  heading,
+  title,
+  intro,
+  interests,
+  description
+)
+
+function animateHouse(
+  duration: number,
+  update: (progress: number) => void
+): Promise<void> {
+  if (reduced) {
+    update(1)
+    draw()
+    return Promise.resolve()
+  }
+
+  return new Promise(resolve => {
+    const start = performance.now()
+
+    function tick(now: number) {
+      const p = Math.min(1, (now - start) / duration)
+      const eased = p * p * (3 - 2 * p)
+
+      update(eased)
+      draw()
+
+      if (p < 1) {
+        requestAnimationFrame(tick)
+      } else {
+        resolve()
+      }
+    }
+
+    requestAnimationFrame(tick)
+  })
+}
+
+async function enterHouse() {
+  const distance = Math.abs(
+    ((angle - houseTarget + 540) % 360) - 180
+  )
+
+  if (houseState !== 'outside' || distance > 3.5) return
+  if (!form.hidden) return
+
+  stopMoving()
+  houseState = 'opening'
+  housePrompt.hidden = true
+
+  // Approach the doorway smoothly.
+  const initialAngle = angle
+
+  await animateHouse(250, p => {
+    angle = initialAngle + (houseTarget - initialAngle) * p
+    characterMoving = true
+    characterDistance += 1
+  })
+
+  characterMoving = false
+
+  // Swing open the wooden door.
+  await animateHouse(380, p => {
+    houseDoor = p
+  })
+
+  // Step into the doorway.
+  houseState = 'entering'
+
+  await animateHouse(850, p => {
+    characterMoving = true
+    characterEntryStep(p)
+    houseEntryOffset = p * 9
+
+    characterInside = p >= 1
+  })
+
+  characterMoving = false
+  characterInside = true
+
+  // Close the door before presenting the portfolio.
+  houseState = 'closing'
+
+  await animateHouse(350, p => {
+    houseDoor = 1 - p
+  })
+
+  houseState = 'inside'
+  aboutDialog.showModal()
+}
+
+function characterEntryStep(progress: number) {
+  characterDistance = Math.floor(progress * 24)
+}
+
+async function exitHouse() {
+  if (houseState !== 'inside') return
+
+  houseState = 'exitOpening'
+
+  if (aboutDialog.open) aboutDialog.close()
+
+  await animateHouse(350, p => {
+    houseDoor = p
+  })
+
+  houseState = 'exiting'
+
+  await animateHouse(850, p => {
+    characterInside = p <= 0
+    characterMoving = true
+    houseEntryOffset = 9 * (1 - p)
+    characterEntryStep(p)
+  })
+
+  characterInside = false
+  characterMoving = false
+  houseEntryOffset = 0
+
+  houseState = 'exitClosing'
+
+  await animateHouse(350, p => {
+    houseDoor = 1 - p
+  })
+
+  houseState = 'outside'
+  canvas.focus()
+  draw()
+}
+
+document.querySelector('#enter-house')!
+  .addEventListener('click', () => { void enterHouse() })
+
+document.querySelector('#leave-house')!
+  .addEventListener('click', () => { void exitHouse() })
+
+window.addEventListener('keydown', event => {
+  if (event.repeat || event.isComposing) return
+  if (event.ctrlKey || event.altKey || event.metaKey) return
+
+  if (event.target instanceof HTMLElement &&
+      (event.target.isContentEditable ||
+       event.target.closest('input, textarea, select'))) return
+
+  if (event.code === 'KeyW' || event.code === 'ArrowUp') {
+    if (houseState === 'outside' && !housePrompt.hidden) {
+      event.preventDefault()
+      void enterHouse()
+    }
+  }
+
+  if (event.code === 'KeyS' || event.code === 'ArrowDown') {
+    if (houseState === 'inside') {
+      event.preventDefault()
+      void exitHouse()
+    }
+  }
+})
+
+aboutDialog.addEventListener('cancel', event => {
+  event.preventDefault()
+  void exitHouse()
+})
+
+draw()
+
+
+// Render verified certification information.
+const certContent =
+  document.querySelector<HTMLDivElement>(
+    '#cert-content'
+  )!
+
+if (certifications.length === 0) {
+  const empty = document.createElement('p')
+  empty.textContent =
+    'My certification collection is being prepared.'
+  certContent.append(empty)
+}
+
+for (const cert of certifications) {
+  const card = document.createElement('article')
+  card.className = 'cert-card'
+
+  const title = document.createElement('h3')
+  title.textContent = cert.title
+
+  const issuer = document.createElement('p')
+  issuer.textContent = cert.issuer
+
+  card.append(title, issuer)
+
+  if (cert.date) {
+    const date = document.createElement('p')
+    date.textContent = cert.date
+    card.append(date)
+  }
+
+  if (cert.credentialUrl) {
+    try {
+      const url = new URL(cert.credentialUrl)
+
+      if (url.protocol === 'https:') {
+        const link = document.createElement('a')
+        link.href = url.href
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'Verify credential'
+        card.append(link)
+      }
+    } catch {
+      // Ignore invalid verification links.
+    }
+  }
+
+  certContent.append(card)
+}
+
+async function climbMountain() {
+  const distance = Math.abs(
+    ((angle - mountainTarget + 540) % 360) - 180
+  )
+
+  if (
+    mountainState !== 'outside' ||
+    houseState !== 'outside' ||
+    distance > 4 ||
+    !form.hidden
+  ) return
+
+  stopMoving()
+  mountainPrompt.hidden = true
+
+  const initialAngle = angle
+
+  // Align the camera with the central mountain.
+  await animateHouse(250, p => {
+    angle = initialAngle +
+      (mountainTarget - initialAngle) * p
+  })
+
+  mountainState = 'climbing'
+  mountainProgress = 0
+
+  // Trek along the switchback trail.
+  await animateHouse(8400, p => {
+    mountainProgress = p
+  })
+
+  mountainProgress = 1
+  mountainState = 'summit'
+  draw()
+
+  if (!reduced) {
+    await new Promise<void>(
+      resolve => setTimeout(resolve, 500)
+    )
+  }
+
+  certDialog.showModal()
+}
+
+async function descendMountain() {
+  if (mountainState !== 'summit') return
+
+  mountainState = 'descending'
+
+  if (certDialog.open) certDialog.close()
+
+  await animateHouse(7000, p => {
+    mountainProgress = 1 - p
+  })
+
+  mountainProgress = 0
+
+  landedCanopy = {
+    angle: angle - 5,
+    born: Date.now()
+  }
+
+  mountainState = 'outside'
+
+  canvas.focus()
+  draw()
+}
+
+document.querySelector('#climb-mountain')!
+  .addEventListener('click', () => {
+    void climbMountain()
+  })
+
+document.querySelector('#descend-mountain')!
+  .addEventListener('click', () => {
+    void descendMountain()
+  })
+
+window.addEventListener('keydown', event => {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey
+  ) return
+
+  if (
+    event.target instanceof HTMLElement &&
+    (
+      event.target.isContentEditable ||
+      event.target.closest('input, textarea, select')
+    )
+  ) return
+
+  if (
+    (event.code === 'KeyW' ||
+     event.code === 'ArrowUp') &&
+    !mountainPrompt.hidden
+  ) {
+    event.preventDefault()
+    void climbMountain()
+  }
+
+  if (
+    (event.code === 'KeyS' ||
+     event.code === 'ArrowDown') &&
+    mountainState === 'summit'
+  ) {
+    event.preventDefault()
+    void descendMountain()
+  }
+})
+
+certDialog.addEventListener('cancel', event => {
+  event.preventDefault()
+  void descendMountain()
+})
+
+draw()
+
+
+async function deployBoatLadder() {
+  if (
+    boatBusy ||
+    !nearBoatLadder() ||
+    houseState !== 'outside' ||
+    mountainState !== 'outside' ||
+    !form.hidden
+  ) return
+
+  stopMoving()
+  boatBusy = true
+
+  const initialAngle = angle
+  const opening = boatLadder < 0.5
+
+  boardBoatButton.textContent = opening
+    ? 'Lowering rope ladder...'
+    : 'Retracting rope ladder...'
+
+  try {
+    if (opening) {
+      await animateHouse(250, p => {
+        angle = initialAngle +
+          (boatTarget - initialAngle) * p
+      })
+    }
+
+    const initial = boatLadder
+    const target = opening ? 1 : 0
+
+    await animateHouse(850, p => {
+      boatLadder = initial +
+        (target - initial) * p
+    })
+  } finally {
+    boatBusy = false
+    boardBoatButton.textContent = opening
+      ? '[ S / ↓ ] Retract ladder'
+      : '[ W / ↑ ] Board expedition boat'
+
+    canvas.focus()
+    draw()
+  }
+}
+
+boardBoatButton.addEventListener('click', () => {
+  void deployBoatLadder()
+})
+
+window.addEventListener('keydown', event => {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey
+  ) return
+
+  if (
+    event.target instanceof HTMLElement &&
+    (
+      event.target.isContentEditable ||
+      event.target.closest('input, textarea, select')
+    )
+  ) return
+
+  if (boatPrompt.hidden || boatBusy) return
+
+  const enter =
+    event.code === 'KeyW' ||
+    event.code === 'ArrowUp'
+
+  const exit =
+    event.code === 'KeyS' ||
+    event.code === 'ArrowDown'
+
+  if ((enter && boatLadder === 0) ||
+      (exit && boatLadder === 1)) {
+    event.preventDefault()
+    void deployBoatLadder()
+  }
+})
+
+draw()

@@ -76,3 +76,184 @@ button:hover { border-color: #f6c36a; }
 .animal-actions { display:flex; flex-wrap:wrap; gap:6px; }
 #animal-name { flex:1 1 130px; min-width:0; min-height:44px; padding:6px 8px; border:1px solid #5a5c70; background:#070d17; color:inherit; font:inherit; }
 #animal-status { margin:6px 0 0; font-size:.875rem; color:#f6c36a; text-shadow:0 2px 3px #04060b; }
+
+/* City house interaction */
+
+#house-prompt {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+}
+
+#house-prompt[hidden] {
+  display: none;
+}
+
+#enter-house {
+  border: 2px solid #ea9040;
+  background: #0c1220;
+  color: #f6c36a;
+  font-family: monospace;
+  font-size: 13px;
+  box-shadow: 4px 4px #04060b;
+}
+
+#about-dialog {
+  width: min(540px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  overflow: auto;
+  color: #cfd8ea;
+  background: #0c1220;
+  border: 2px solid #c85d2a;
+  box-shadow: 6px 6px #04060b;
+}
+
+#about-dialog::backdrop {
+  background: rgba(4, 6, 11, 0.65);
+}
+
+.about-room {
+  padding: clamp(20px, 5vw, 40px);
+}
+
+.about-kicker {
+  color: #ea9040;
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.about-room h2 {
+  color: #fff0c2;
+  font-size: 32px;
+  margin: 14px 0 26px;
+}
+
+.about-room h3 {
+  color: #f6c36a;
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.about-room p,
+.about-room li {
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.about-room ul {
+  padding-left: 20px;
+}
+
+.about-room li::marker {
+  color: #ea9040;
+}
+
+#leave-house {
+  margin-top: 24px;
+  border-color: #c85d2a;
+  color: #f6c36a;
+  font-family: monospace;
+}
+
+/* Alpine summit interaction */
+
+#mountain-prompt {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+}
+
+#mountain-prompt[hidden] {
+  display: none;
+}
+
+#climb-mountain {
+  border: 2px solid #abb8cb;
+  background: #0c1220;
+  color: #e5edf7;
+  font-family: monospace;
+  box-shadow: 4px 4px #04060b;
+}
+
+#cert-dialog {
+  width: min(600px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  overflow: auto;
+  color: #cfd8ea;
+  background: #0c1220;
+  border: 2px solid #8c93ad;
+  box-shadow: 6px 6px #04060b;
+}
+
+#cert-dialog::backdrop {
+  background: rgba(4, 6, 11, 0.46);
+}
+
+.alpine-kicker {
+  color: #abb8cb;
+  font-family: monospace;
+  font-size: 12px;
+  letter-spacing: 3px;
+}
+
+.summit-intro {
+  color: #abb8cb;
+}
+
+.cert-card {
+  padding: 18px;
+  margin: 14px 0;
+  border: 1px solid #373845;
+  background: #192944;
+}
+
+.cert-card h3 {
+  color: #e5edf7;
+  margin: 0 0 8px;
+}
+
+.cert-card a {
+  color: #f6c36a;
+}
+
+#descend-mountain {
+  margin-top: 24px;
+  border-color: #8c93ad;
+  color: #cfd8ea;
+  font-family: monospace;
+}
+
+/* Ocean expedition boarding prompt */
+
+#boat-prompt {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+}
+
+#boat-prompt[hidden] {
+  display: none;
+}
+
+#board-boat {
+  border: 2px solid #c98a5e;
+  background: #0c1220;
+  color: #fff0c2;
+  font-family: monospace;
+  font-size: 13px;
+  box-shadow: 4px 4px #04060b;
+}
+
+#board-boat:disabled {
+  opacity: 0.8;
+  cursor: default;
+}

@@ -1,3 +1,9 @@
+import { expeditionBoat } from './expedition-boat.js'
+import { landedCanopySprite, CANOPY_LIFETIME } from './landed-canopy.js'
+import { paintParaglider } from './paraglider.js'
+import { drawAlpineMountain } from './mountain-interaction.js'
+import { drawHouseDoor } from './house-interaction.js'
+import { characterSprite } from './character.js'
 import * as E from './engine.js'
 import * as O from './objects.js'
 import * as A from './animals.js'
@@ -97,10 +103,25 @@ function frame(p, opt) {
   const lights = []
   const P = (o, d, op) => place(B, o, d, op)
   // alps (zone 1: 90..180)
-  P(O.peak(46, 3), 100); P(O.pine(26), 111); P(O.pine(20), 116); P(O.peak(62, 8), 128); P(O.pine(30), 143);  P(O.peak(40, 5), 160); P(O.pine(22), 170)
+  P(O.peak(46, 3), 100); P(O.pine(26), 111); P(O.pine(20), 116); P(drawAlpineMountain(
+    O.peak(62, 8),
+    opt.mountainActive ? {
+      progress: opt.mountainProgress || 0,
+      descending: opt.mountainDescending === true,
+      atSummit: opt.mountainAtSummit === true,
+      reduced: opt.reduced === true
+    } : null
+  ), 128); P(O.pine(30), 143);  P(O.peak(40, 5), 160); P(O.pine(22), 170)
   // city (zone 0: 0..90)
   P(O.building(22, 54, 3), 4); P(O.building(28, 40, 6), 12)
-  const hs = P(O.house(), 24)
+  const hs = P(drawHouseDoor(
+    O.house(),
+    opt.houseDoor || 0,
+    opt.houseTransition ? {
+      progress: opt.houseEntryProgress || 0,
+      exiting: opt.houseExiting === true
+    } : null
+  ), 24)
   if (hs) lights.push({ x: hs.x - 12, y: hs.y - 22, r: 30, k: 0.9 })
   P(O.crates(), 36)
   const ff = P(O.fire(), 43)
@@ -110,13 +131,74 @@ function frame(p, opt) {
   P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(O.tent(), 326); P(O.acacia(34, 9), 337); P(O.cactus(20), 347); P(O.tent(), 354)
    
   // ocean (zone 2: 180..270)
-   P(O.boat(), 226, { sink: -3 });    
+   P(
+    expeditionBoat(
+      opt.reduced ? 0 : Math.floor((opt.now || 0) / 220),
+      opt.boatLadder || 0
+    ),
+    226,
+    { sink: 12 + (opt.reduced ? 0 : Math.round(Math.sin((opt.now || 0) / 650))) }
+  );    
   tufts(B, p, 3, N.dune, 5, 21); tufts(B, p, 1, N.pD, 9, 5)
   glow(B, lights)
   paintResidents(B, opt.residents || [], p, CX, CY, R, opt.now || 0, opt.reduced === true)
+  // Detached paraglider fabric stays at its landing position.
+  if (opt.landedCanopy) {
+    const age = Math.max(
+      0,
+      (opt.now || Date.now()) - opt.landedCanopy.born
+    )
+
+    if (age < CANOPY_LIFETIME) {
+      P(
+        landedCanopySprite(age),
+        opt.landedCanopy.angle,
+        { sink: 0 }
+      )
+    }
+  }
+
   // the walker, always at the top of the screen
   const wet = wetAt(p), wy = CY - (R - WATER * wet)
-  if (wet > 0.5) blit(B, A.swimmer(), CX, wy + 9, 0, { ax: 13, ay: 8, flip: opt.swimHeadLeft === true }); else blit(B, O.walker(), CX, wy, 0, {})
+  const swimming = wet > 0.5
+  const moving = opt.characterMoving === true
+  const characterFrame = opt.reduced
+    ? 0
+    : (opt.characterFrame || 0)
+
+  const person = characterSprite(
+    swimming,
+    moving,
+    characterFrame
+  )
+
+  const floatBob = swimming && !moving && !opt.reduced
+    ? Math.round(Math.sin(characterFrame * 0.4) * 2)
+    : 0
+
+  if (!opt.characterInside &&
+      !opt.houseTransition &&
+      !opt.mountainActive) blit(
+    B,
+    person,
+    CX,
+    wy + (swimming ? 9 + floatBob : 0),
+    0,
+    {
+      ax: person.w / 2,
+      ay: swimming ? 8 : person.h - 1,
+      flip: opt.swimHeadLeft === true
+    }
+  )
+  if (opt.mountainActive && opt.mountainDescending) {
+    paintParaglider(
+      B,
+      1 - (opt.mountainProgress || 0),
+      CX,
+      CY - R
+    )
+  }
+
   return B
 }
 export { frame, W, H, CX, CY, R, deg, place, surf, N, O }

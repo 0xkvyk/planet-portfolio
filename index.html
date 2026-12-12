@@ -30,7 +30,60 @@
         <button type="button" data-angle="226">Ocean</button>
         <button type="button" data-angle="318">Desert</button>
       </div>
-    </main>
+    
+      <div id="house-prompt" hidden>
+        <button id="enter-house" type="button">
+          [ W / ↑ ] Enter house
+        </button>
+      </div>
+
+      <dialog id="about-dialog" aria-labelledby="about-heading">
+        <div class="about-room">
+          <div class="about-kicker">01 / CITY</div>
+
+          <h2 id="about-heading">About Me</h2>
+
+          <div id="about-content"></div>
+
+          <button id="leave-house" type="button">
+            [ S / ↓ ] Leave house
+          </button>
+        </div>
+      </dialog>
+
+
+      <div id="mountain-prompt" hidden>
+        <button id="climb-mountain" type="button">
+          [ W / ↑ ] Trek to summit
+        </button>
+      </div>
+
+      <dialog id="cert-dialog" aria-labelledby="cert-heading">
+        <div class="about-room">
+          <div class="alpine-kicker">02 / ALPINE SUMMIT</div>
+          <h2 id="cert-heading">Certifications</h2>
+
+          <p class="summit-intro">
+            Every summit begins with a single step.
+            Explore my learning journey and professional achievements.
+          </p>
+
+          <div id="cert-content"></div>
+
+          <button id="descend-mountain" type="button">
+            [ S / ↓ ] Paraglide down
+          </button>
+        </div>
+      </dialog>
+
+
+      <div id="boat-prompt" hidden>
+        <button id="board-boat" type="button">
+          [ W / ↑ ] Board expedition boat
+        </button>
+      </div>
+
+</main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
