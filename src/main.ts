@@ -91,6 +91,10 @@ let boatBusy = false
 let boatBoarding = false
 let boatOnDeck = false
 let boatProgress = 0
+
+let boatJumping = false
+let boatJumpProgress = 0
+
 let boatCabinState = 'outside'
 let boatCabinProgress = 0
 
@@ -164,6 +168,8 @@ function draw() {
     boatBoarding,
     boatOnDeck,
     boatProgress,
+    boatJumping,
+    boatJumpProgress,
     boatCabinState,
     boatCabinProgress,
     landedCanopy,
@@ -709,25 +715,37 @@ async function deployBoatLadder() {
     if (leaving) {
       await leaveBoatCabin()
 
-      boardBoatButton.textContent = 'Climbing down...'
+      boardBoatButton.textContent =
+        'Preparing to jump...'
 
-      boatBoarding = true
+      boatJumpProgress = 0
+      boatJumping = true
+
+      // Keep movement locked throughout the jump.
+      await animateHouse(2200, p => {
+        boatJumpProgress = p
+
+        // Pull the ladder back aboard during departure.
+        boatLadder = Math.max(0, 1 - p * 2)
+      })
+
+      // Align the normal swimmer with the impact location.
+      const landingRadius = 262 - 12 + 7
+      angle = 226 +
+        Math.atan2(116 - 50, landingRadius) *
+        180 / Math.PI
+
       boatOnDeck = false
-
-      await animateHouse(2600, p => {
-        boatProgress = 1 - p
-      })
-
       boatBoarding = false
+      boatJumping = false
+      boatJumpProgress = 0
       boatProgress = 0
+      boatLadder = 0
 
-      await animateHouse(650, p => {
-        boatLadder = 1 - p
-      })
+      characterMoving = false
 
       boardBoatButton.textContent =
         '[ W / ↑ ] Board expedition boat'
-
     } else {
       boardBoatButton.textContent =
         'Approaching ladder...'

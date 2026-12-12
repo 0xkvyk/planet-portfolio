@@ -1,3 +1,4 @@
+import { paintBoatJump } from './boat-jump.js'
 import { paintBoatCabin } from './boat-cabin.js'
 import { paintBoardingCharacter } from './boarding-character.js'
 import { expeditionBoat } from './expedition-boat.js'
@@ -141,10 +142,26 @@ function frame(p, opt) {
   )
 
   // Copy the cached artwork before adding the character.
-  const boardingVessel = new Buf(vessel.w, vessel.h)
-  boardingVessel.d.set(vessel.d)
+  const boardingVessel = new Buf(
+    opt.boatJumping ? 148 : vessel.w,
+    opt.boatJumping ? 112 : vessel.h
+  )
+  for (let y = 0; y < vessel.h; y++) {
+    boardingVessel.d.set(
+      vessel.d.subarray(
+        y * vessel.w,
+        (y + 1) * vessel.w
+      ),
+      y * boardingVessel.w
+    )
+  }
 
-  if (opt.boatCabinState &&
+  if (opt.boatJumping) {
+    paintBoatJump(
+      boardingVessel,
+      opt.boatJumpProgress || 0
+    )
+  } else if (opt.boatCabinState &&
       opt.boatCabinState !== 'outside') {
     paintBoatCabin(
       boardingVessel,
@@ -213,7 +230,8 @@ function frame(p, opt) {
       !opt.houseTransition &&
       !opt.mountainActive
       && !opt.boatBoarding
-      && !opt.boatOnDeck) blit(
+      && !opt.boatOnDeck
+      && !opt.boatJumping) blit(
     B,
     person,
     CX,
