@@ -138,3 +138,20 @@ form.addEventListener('submit', (event) => {
 if (!reduced) window.setInterval(() => {
   if (residents.length && !document.hidden && performance.now() - lastDraw >= 100) draw()
 }, 125)
+
+
+// Pause animal submissions while the artwork is being rebuilt.
+function pauseAnimalSubmissions() {
+  saveLocal(residentsKey, '[]')
+  status.textContent = '0 of 50 residents.'
+  form.hidden = true
+
+  const addButton = document.querySelector<HTMLButtonElement>('#open-animal')
+
+  if (addButton) {
+    addButton.hidden = true
+    addButton.disabled = true
+  }
+}
+
+pauseAnimalSubmissions()
