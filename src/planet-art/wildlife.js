@@ -273,7 +273,7 @@ function smallerAnimal(sprite) {
 
 // Coordinates are in world degrees, independent of the camera.
 const habitatArcs = {
-  city: [5, 85], alps: [95, 175], water: [185, 265], desert: [275, 355],
+  city: [5, 85], alps: [95, 175], desert: [275, 355],
   shore: [175, 188],
 }
 
@@ -283,10 +283,19 @@ function residentRoute(zone, start, id, seconds) {
     const dir = id % 2 ? 1 : -1
     return { degrees: start + dir * seconds * (8 + seed * 0.3), dir }
   }
+  if (zone === 'water') {
+    // One continuous coast-to-coast crossing, with no long pause at either end.
+    const lo = 183, hi = 267
+    const u = Math.max(0, Math.min(1, (start - lo) / (hi - lo)))
+    const crossing = 8 + seed * 0.25
+    const offset = id % 2 ? u : 2 - u
+    const phase = ((offset + seconds / crossing) % 2 + 2) % 2
+    return { degrees: lo + (hi - lo) * (phase <= 1 ? phase : 2 - phase), dir: phase < 1 ? 1 : -1 }
+  }
   const [lo, hi] = habitatArcs[zone]
   const u = Math.max(0, Math.min(1, (start - lo) / (hi - lo)))
   const initial = Math.acos(1 - 2 * u) * (id % 2 ? 1 : -1)
-  const period = (zone === 'water' ? 22 : zone === 'shore' ? 14 : 32) + seed * 0.7
+  const period = (zone === 'shore' ? 14 : 32) + seed * 0.7
   const phase = initial + seconds * 2 * Math.PI / period
   return { degrees: lo + (hi - lo) * (1 - Math.cos(phase)) / 2,
     dir: Math.sin(phase) < 0 ? -1 : 1 }
@@ -311,8 +320,8 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const display = typeof smallerAnimal === 'function' ? smallerAnimal(sprite) : sprite
     const wet = zone === 'water' || (zone === 'shore' && route.degrees >= 180)
     const waterline = radius - (wet ? 7 : 0)
-    const minDepth = display.h + 5
-    const depth = minDepth + Math.max(0, 60 - minDepth) * (0.5 + 0.5 * Math.sin(t * 0.55 + seed))
+    const minDepth = display.h + 3
+    const depth = minDepth + Math.max(0, 72 - minDepth) * (0.5 + 0.5 * Math.sin(t * 0.9 + seed))
     const height = insect ? 16 + Math.sin(t * 2.4) * 4
       : zone === 'sky' ? 46 + seed + phase * 2
       : zone === 'water' ? -depth
@@ -321,7 +330,12 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const fall = reduced ? 0 : 105 * (1 - Math.min(1, age / 0.8) ** 2)
     const r = waterline + height + fall
     const x = cx + r * Math.sin(f), y = cy - r * Math.cos(f)
-    blit(B, display, x, y, f, { flip: route.dir < 0 })
+    const nearCoast = zone === 'water' && age >= 0.8 && (route.degrees < 192 || route.degrees > 258)
+    const target = nearCoast ? { set(px, py, colour) {
+      const world = ((Math.atan2(px + 0.5 - cx, cy - py - 0.5) + camera) * 180 / Math.PI + 360) % 360
+      if (world >= 180 && world < 270) B.set(px, py, colour)
+    } } : B
+    blit(target, display, x, y, f, { flip: route.dir < 0 })
 
     if (!reduced && !insect && zone !== 'sky') {
       const contact = 0.8 * Math.sqrt(Math.max(0, 1 + height / 105))
