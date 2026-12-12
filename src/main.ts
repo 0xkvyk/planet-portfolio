@@ -35,7 +35,7 @@ function loadResidents(): Resident[] {
       resolveAnimal(r.name)?.[0] === r.name).slice(-50)
   } catch { return [] }
 }
-const residents = loadResidents()
+const residents: Resident[] = []
 let lastDraw = 0
 
 function draw() {
