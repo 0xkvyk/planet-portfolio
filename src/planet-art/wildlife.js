@@ -1,7 +1,8 @@
+import { extendedAnimalSprite } from './extended-animals.js'
 import { Buf, N, wrap, blit } from './engine.js'
 import * as original from './animals.js'
 import { giraffe } from './objects.js'
-export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["guinea pig", "city"], ["fox", "alps"], ["panda", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["camel", "desert"], ["kangaroo", "desert"], ["blue whale", "water"], ["orca", "water"], ["octopus", "water"], ["clownfish", "water"], ["sea turtle", "shore"], ["otter", "shore"], ["penguin", "shore"], ["walrus", "shore"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"]]
+export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["guinea pig", "city"], ["fox", "alps"], ["panda", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["camel", "desert"], ["kangaroo", "desert"], ["blue whale", "water"], ["orca", "water"], ["octopus", "water"], ["clownfish", "water"], ["sea turtle", "shore"], ["otter", "shore"], ["penguin", "shore"], ["walrus", "shore"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"], ["fennec fox", "desert"], ["armadillo", "desert"], ["alpine ibex", "alps"], ["snow leopard", "alps"], ["scarlet macaw", "sky"], ["phoenix", "sky"]]
 const names = new Map(catalogue.map(row => [row[0], row]))
 const aliases = new Map([['kitty','cat'],['puppy','dog'],['bunny','rabbit'],['sea otter','otter'],['killer whale','orca'],['bald eagle','eagle'],['western dragon','dragon']])
 export function resolveAnimal(text) {
@@ -408,6 +409,9 @@ function coastalWalkingSprite(name, phase) {
 }
 
 function redrawAnimal(name, phase) {
+  const extended = extendedAnimalSprite(name, phase)
+  if (extended) return extended
+
   if (name === 'octopus') return animatedOctopus(phase)
 
   const rows = newAnimalPixels[name]
@@ -731,13 +735,26 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       ? 0
       : Math.floor(t * (wet ? 7 : 4))
 
+    const extendedNames = [
+      'fennec fox', 'armadillo', 'alpine ibex',
+      'snow leopard', 'scarlet macaw', 'phoenix'
+    ]
+
+    const extendedFrame = reduced
+      ? 0
+      : Math.floor(t * (
+          zone === 'sky' ? 8 : 5
+        )) % (a.name === 'armadillo' ? 12 : 4)
+
     const sprite = a.name === 'octopus'
       ? animatedOctopus(animationPhase % 8)
       : coastal
         ? wet
           ? coastalSwimmingSprite(a.name, animationPhase)
           : coastalWalkingSprite(a.name, animationPhase)
-        : art(a.name, row[1],
+        : extendedNames.includes(a.name)
+          ? art(a.name, row[1], extendedFrame)
+          : art(a.name, row[1],
             a.name === 'dragon' && !reduced
               ? Math.floor(age * 7) % 4
               : phase)
