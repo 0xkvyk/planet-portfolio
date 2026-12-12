@@ -16,8 +16,8 @@ let angle = 31
 
 let swimHeadLeft = false
 
-const residentsKey = 'planet:residents:v1'
-const welcomeKey = 'planet:welcomed:v1'
+const residentsKey = 'planet:residents:v2'
+const welcomeKey = 'planet:welcomed:v2'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const form = document.querySelector<HTMLFormElement>('#animal-form')!
 const input = document.querySelector<HTMLInputElement>('#animal-name')!
@@ -26,7 +26,26 @@ const list = document.querySelector<HTMLDataListElement>('#animal-list')!
 const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
-const residents: Resident[] = []
+function loadResidents(): Resident[] {
+  try {
+    const data: unknown = JSON.parse(readLocal(residentsKey) ?? '[]')
+    if (!Array.isArray(data)) return []
+
+    return data.filter((r): r is Resident =>
+      r &&
+      typeof r.name === 'string' &&
+      Number.isFinite(r.id) &&
+      Number.isFinite(r.angle) &&
+      Number.isFinite(r.born) &&
+      resolveAnimal(r.name)?.[0] === r.name
+    ).slice(-50)
+  } catch {
+    return []
+  }
+}
+
+const residents = loadResidents()
+
 let lastDraw = 0
 
 function draw() {
@@ -139,19 +158,4 @@ if (!reduced) window.setInterval(() => {
   if (residents.length && !document.hidden && performance.now() - lastDraw >= 100) draw()
 }, 125)
 
-
-// Pause animal submissions while the artwork is being rebuilt.
-function pauseAnimalSubmissions() {
-  saveLocal(residentsKey, '[]')
-  status.textContent = '0 of 50 residents.'
-  form.hidden = true
-
-  const addButton = document.querySelector<HTMLButtonElement>('#open-animal')
-
-  if (addButton) {
-    addButton.hidden = true
-    addButton.disabled = true
-  }
-}
-
-pauseAnimalSubmissions()
+status.textContent = `${residents.length} of 50 residents.`

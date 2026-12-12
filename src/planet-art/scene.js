@@ -113,7 +113,7 @@ function frame(p, opt) {
    P(O.boat(), 226, { sink: -3 });    
   tufts(B, p, 3, N.dune, 5, 21); tufts(B, p, 1, N.pD, 9, 5)
   glow(B, lights)
-  // Animal rendering is paused while we rebuild the sprites.
+  paintResidents(B, opt.residents || [], p, CX, CY, R, opt.now || 0, opt.reduced === true)
   // the walker, always at the top of the screen
   const wet = wetAt(p), wy = CY - (R - WATER * wet)
   if (wet > 0.5) blit(B, A.swimmer(), CX, wy + 9, 0, { ax: 13, ay: 8, flip: opt.swimHeadLeft === true }); else blit(B, O.walker(), CX, wy, 0, {})

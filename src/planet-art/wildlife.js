@@ -1,7 +1,7 @@
 import { Buf, N, wrap, blit } from './engine.js'
 import * as original from './animals.js'
 import { giraffe } from './objects.js'
-export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["hamster", "city"], ["guinea pig", "city"], ["mouse", "city"], ["rat", "city"], ["ferret", "city"], ["hedgehog", "city"], ["squirrel", "city"], ["raccoon", "city"], ["skunk", "city"], ["opossum", "city"], ["horse", "city"], ["pony", "city"], ["donkey", "city"], ["cow", "city"], ["pig", "city"], ["sheep", "city"], ["goat", "city"], ["fox", "alps"], ["wolf", "alps"], ["bear", "alps"], ["polar bear", "alps"], ["panda", "alps"], ["red panda", "alps"], ["deer", "alps"], ["moose", "alps"], ["elk", "alps"], ["mountain goat", "alps"], ["lynx", "alps"], ["snow leopard", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["jaguar", "alps"], ["cougar", "alps"], ["bobcat", "alps"], ["wild boar", "alps"], ["badger", "alps"], ["unicorn", "alps"], ["lion", "desert"], ["elephant", "desert"], ["giraffe", "desert"], ["zebra", "desert"], ["rhino", "desert"], ["hippo", "desert"], ["camel", "desert"], ["kangaroo", "desert"], ["koala", "desert"], ["sloth", "desert"], ["gorilla", "desert"], ["chimpanzee", "desert"], ["orangutan", "desert"], ["meerkat", "desert"], ["armadillo", "desert"], ["tortoise", "desert"], ["lizard", "desert"], ["chameleon", "desert"], ["snake", "desert"], ["scorpion", "desert"], ["whale", "water"], ["blue whale", "water"], ["orca", "water"], ["dolphin", "water"], ["shark", "water"], ["hammerhead", "water"], ["manta ray", "water"], ["stingray", "water"], ["octopus", "water"], ["squid", "water"], ["kraken", "water"], ["jellyfish", "water"], ["seahorse", "water"], ["clownfish", "water"], ["goldfish", "water"], ["tuna", "water"], ["eel", "water"], ["sea turtle", "water"], ["lobster", "water"], ["crab", "water"], ["otter", "shore"], ["penguin", "shore"], ["seal", "shore"], ["walrus", "shore"], ["crocodile", "shore"], ["alligator", "shore"], ["frog", "shore"], ["duck", "shore"], ["goose", "shore"], ["flamingo", "shore"], ["eagle", "sky"], ["owl", "sky"], ["bat", "sky"], ["parrot", "sky"], ["hummingbird", "sky"], ["pigeon", "sky"], ["crow", "sky"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"]]
+export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["guinea pig", "city"], ["fox", "alps"], ["panda", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["camel", "desert"], ["kangaroo", "desert"], ["blue whale", "water"], ["orca", "water"], ["octopus", "water"], ["clownfish", "water"], ["sea turtle", "shore"], ["otter", "shore"], ["penguin", "shore"], ["walrus", "shore"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"]]
 const names = new Map(catalogue.map(row => [row[0], row]))
 const aliases = new Map([['kitty','cat'],['puppy','dog'],['bunny','rabbit'],['sea otter','otter'],['killer whale','orca'],['bald eagle','eagle'],['western dragon','dragon']])
 export function resolveAnimal(text) {
@@ -14,10 +14,416 @@ export function arrivalAngle(row, current) {
 }
 const cache = new Map()
 const inSet = (n,s) => s.split('|').includes(n)
+const protectedAnimalArt = new Set(["tiger", "orca", "bee", "leopard", "walrus", "blue whale"])
+const newAnimalPixels = {
+  "cat": [
+    "...........k...k..",
+    "..........kok.kok.",
+    "..kk......koooook.",
+    ".kook....kooyyook.",
+    ".kkok....koikiiok.",
+    "...kok...kooccook.",
+    "...kok.kkkooccck..",
+    "....kkkooyooook...",
+    ".....kooyooocok...",
+    ".....koooocook....",
+    "......kkokkok.....",
+    ".......kk..kk....."
+  ],
+  "dog": [
+    "...........kkkk...",
+    "..........kccbbk..",
+    "..........kccbbbk.",
+    "..kk.....kccibbbk.",
+    ".kyk.....kcccyyik.",
+    "..kykkkkkccccyyk..",
+    "...kcyyycccckkk...",
+    "...kccccccckck....",
+    "....kcccyyckck....",
+    ".....kckkkckck....",
+    ".....kk...kkkk...."
+  ],
+  "rabbit": [
+    "..........kk..kk..",
+    ".........kcqkkcqk.",
+    ".........kcqkkcqk.",
+    "..........kckkck..",
+    "..........kcccck..",
+    ".........kcciccck.",
+    "..kk....kccccqccik",
+    ".kcck.kkccccccckk.",
+    "..kkkcccccccyyck..",
+    "....kcccccyyyck...",
+    ".....kcyyykcck....",
+    "......kkkk.kk....."
+  ],
+  "guinea pig": [
+    "..................",
+    ".......kk...kk....",
+    "....kkkbbkkkcck...",
+    "...kbbbbbbccccck..",
+    "..kboooobcciccck..",
+    ".kbooooobcccccqik.",
+    ".kbooooobccyyyyck.",
+    ".kbbboobccyyyyck..",
+    "..kbbbbcccccckk...",
+    "...kkkckkkkck.....",
+    "......kk...kk....."
+  ],
+  "fox": [
+    ".............k..k..",
+    "............kokkok.",
+    "............koooook",
+    "...kkk.....koyiyook",
+    "..kccokk..koocccik.",
+    ".kcccoookkkoocckk..",
+    "..kccooooooookk....",
+    "...kkooooooook.....",
+    ".....kkboooobk.....",
+    ".......kbkkbk......",
+    ".......kk..kk......"
+  ],
+  "panda": [
+    ".......kk...kk....",
+    "......kggk.kggk...",
+    "......kggkkkggk...",
+    "......kccccccck...",
+    ".....kcggccggcck..",
+    ".....kcgiccgicck..",
+    ".....kcccckcccck..",
+    "...kkkcccyyycck...",
+    "..kccckkcccckk....",
+    ".kcccccggggggk....",
+    ".kcyyccgggggk.....",
+    "..kggkggkkggk.....",
+    "...kk.kk..kk......"
+  ],
+  "camel": [
+    "...............kk...",
+    "..............kyyk..",
+    "..............kyyik.",
+    ".............kyyyyk.",
+    "......kk..kk.kyykk..",
+    ".....kyykkoykkyk....",
+    ".k..kyyyooyyykyk....",
+    ".kkkyyyooyyyyyk.....",
+    "...kyyyyyyyyyk......",
+    "....kbyybybyk.......",
+    "....kbkkkkyk........",
+    "....kb....yk........",
+    "....kb....yk........",
+    "....kk....kk........"
+  ],
+  "kangaroo": [
+    "..............k..k..",
+    ".............kqkkqk.",
+    "..............kykyk.",
+    "..............kyyyk.",
+    ".............kyiyyyk",
+    "............kyyykkk.",
+    "...........kycyk....",
+    "..........kyccyk....",
+    ".........kyccykyk...",
+    ".......kkyyccyk.k...",
+    ".....kkyyoycyk......",
+    "..kkkyyoyyyyk.......",
+    ".kbbbyyoyybyk.......",
+    "..kkkkkkyybyk.......",
+    "........kkkyykk.....",
+    "...........kkkk....."
+  ],
+  "otter": [
+    "....................",
+    "............kk.kk...",
+    "...........kbbkbbk..",
+    "..........kbyyyybyk.",
+    ".........kbyiyyyiyk.",
+    "..kk....kbyyycccyik.",
+    ".kbbkkkkbbyycccyyk..",
+    "..kbbbbbbyyycyykk...",
+    "...kkbbbyyyyyyk.....",
+    ".....kkkbybybk......",
+    "........kk.kk......."
+  ],
+  "penguin": [
+    ".......kkkk......",
+    "......kggggk.....",
+    ".....kggccggk....",
+    ".....kgccigggk...",
+    ".....kgcccoookk..",
+    "....kggccccck....",
+    "...kgggcccccck...",
+    "...kgggcccccck...",
+    "...kgggyccccck...",
+    "....kgggyccck....",
+    ".....kkgggkk.....",
+    ".....kookook.....",
+    "......kk.kk......"
+  ],
+  "clownfish": [
+    "...................",
+    "..........kk.......",
+    ".kk......kook......",
+    ".kok...kkkoookk....",
+    ".kook.kcococooik...",
+    ".kookkcococoooook..",
+    ".kookkcococoooock..",
+    ".kok..kcococooik...",
+    ".kk....kkkoookk....",
+    ".........kkkk......"
+  ],
+  "sea turtle": [
+    ".....................",
+    ".......kkkkkk........",
+    ".....kkmmmmmmkk......",
+    "....kmmllmllmmmk.kk..",
+    "...kmlmllmllmlmkkllk.",
+    ".kkkmmmmmmmmmmmkllilk",
+    "..kkkyyyyyyyyykklllk.",
+    ".....kllkkkllk..kkk..",
+    "....kllk..klllk......",
+    "...kkk.....klllk.....",
+    "............kkk......"
+  ],
+  "octopus": [
+    "...................",
+    "......kkkkkk.......",
+    ".....kvvvvvvkk.....",
+    "....kvrrrrrrvvk....",
+    "...kvrrppprrrvvk...",
+    "...kvriirriirvvk...",
+    "...kvrrrrrrrrvvk...",
+    "...kvrrqrrqrrvvk...",
+    "...kkvrrkkrrvvkk...",
+    ".kkkvvvrvvvrvvvvkk.",
+    ".kvvvkkvkkvkkkvvvk.",
+    "..kk..kvkkvk..kkk..",
+    ".......kk.kk......."
+  ],
+  "butterfly": [
+    "...................",
+    ".kkkkk.......kkkkk.",
+    ".kocook.....koocok.",
+    ".kcoooook.kcoooock.",
+    ".koocookk.kkoocook.",
+    "..kooook.k.kooook..",
+    "...kooookkkooook...",
+    "....kooookooook....",
+    "...koyookkkooyok...",
+    "...kocok.k.kocok...",
+    "....kkk.....kkk...."
+  ],
+  "dragon": [
+    "......................",
+    "...............k...k..",
+    "..............kok.kok.",
+    "..............koookok.",
+    ".............kooyyook.",
+    ".............koiyooook",
+    "..kk........kooooccoik",
+    ".kook......kooooccckk.",
+    "..kookkkkkkooooccck...",
+    "...kkoooooooooocck....",
+    ".....kkkboooocckk.....",
+    "........kbkkkck.......",
+    "........kk..kk........"
+  ]
+}
+const dragonWingPixels = [
+  [
+    "....kk....",
+    "...kokk...",
+    "..koookk..",
+    ".kooyoook.",
+    "kooyyoook.",
+    "kk..koook.",
+    ".....kkok.",
+    ".......kk."
+  ],
+  [
+    "..........",
+    "..........",
+    "..kkkkk...",
+    ".koooookk.",
+    "kooyyooook",
+    ".kk.kooook",
+    ".....kkok.",
+    ".......kk."
+  ],
+  [
+    "..........",
+    "..........",
+    "..........",
+    "..........",
+    ".....kkkk.",
+    "...koyook.",
+    "..koyook..",
+    ".kookkk...",
+    ".kkk......"
+  ],
+  [
+    "..........",
+    "...kkk....",
+    "..koook...",
+    ".kooyoook.",
+    "kooyyooook",
+    ".kk.kooook",
+    ".....kkok.",
+    ".......kk."
+  ]
+]
+const animalPixelColours = {"k": "space", "g": "rockL", "c": "core", "b": "earth", "o": "fire", "y": "skin", "i": "star", "q": "tent", "m": "pD", "l": "pL", "v": "dusk", "r": "oM", "p": "oL"}
+function paintAnimalPixels(buffer, rows, ox = 0, oy = 0) {
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const colour = animalPixelColours[row[x]]
+      if (colour) buffer.set(ox + x, oy + y, N[colour])
+    }
+  })
+}
+
+
+// Octopus with a shaded mantle and eight moving arms.
+function animatedOctopus(phase) {
+  const b = new Buf(28, 25)
+  const wave = Math.sin(phase * Math.PI / 4)
+
+  for (let arm = 0; arm < 8; arm++) {
+    const startX = 7 + arm * 2
+    let lastX = startX
+    let lastY = 13
+
+    for (let j = 1; j <= 8; j++) {
+      const spread = (arm - 3.5) * j * 0.18
+      const bend = Math.sin(j * 0.5 + phase + arm) * 1.5
+      const x = Math.round(startX + spread + bend)
+      const y = Math.round(13 + j + wave * j * 0.18)
+
+      b.line(lastX, lastY, x, y, N.wSh)
+      b.line(lastX + 1, lastY, x + 1, y, N.tent)
+
+      if (j % 3 === 0) b.set(x, y, N.skin)
+
+      lastX = x
+      lastY = y
+    }
+  }
+
+  b.ell(14, 10, 9, 8, N.wSh)
+  b.ell(14, 9, 8, 7, N.tent)
+  b.ell(11, 6, 5, 3, N.fire)
+  b.ell(10, 5, 2, 1, N.flame)
+
+  b.ell(10, 11, 2, 2, N.space)
+  b.ell(18, 11, 2, 2, N.space)
+  b.set(10, 10, N.core)
+  b.set(18, 10, N.core)
+
+  b.set(7, 14, N.skin)
+  b.set(21, 14, N.skin)
+
+  b.line(12, 14, 13, 15, N.wSh)
+  b.line(13, 15, 15, 15, N.wSh)
+  b.line(15, 15, 16, 14, N.wSh)
+
+  return b
+}
+
+// Dedicated swimming poses for coastal animals.
+function coastalSwimmingSprite(name, phase) {
+  const b = new Buf(30, 18)
+  const stroke = phase % 2
+
+  if (name === 'otter') {
+    b.poly([[1, 12], [10, 8], [12, 12], [2, 15]], N.earth)
+    b.ell(15, 10, 10, 5, N.earth)
+    b.ell(15, 8, 8, 3, N.skin)
+    b.ell(24, 7, 5, 4, N.skin)
+    b.ell(26, 9, 3, 2, N.core)
+    b.ell(22, 3, 2, 2, N.earth)
+    b.set(26, 6, N.space)
+    b.set(28, 8, N.space)
+    b.line(19, 12, 15 + stroke * 4, 16, N.earth)
+    b.line(10, 12, 6 + stroke * 4, 15, N.skin)
+    return b
+  }
+
+  if (name === 'penguin') {
+    b.poly([[2, 10], [8, 7], [8, 13]], N.sil)
+    b.ell(15, 10, 11, 5, N.space)
+    b.ell(16, 12, 9, 3, N.star)
+    b.ell(24, 8, 4, 4, N.sil)
+    b.set(25, 7, N.star)
+    b.poly([[27, 8], [30, 9], [27, 10]], N.fire)
+    b.poly([
+      [13, 9],
+      [18, 10],
+      [stroke ? 10 : 19, stroke ? 3 : 17]
+    ], N.rockL)
+    return b
+  }
+
+  if (name === 'sea turtle') {
+    b.ell(14, 9, 10, 6, N.pD)
+    b.ell(14, 7, 8, 4, N.pL)
+    b.line(9, 8, 13, 4, N.skin)
+    b.line(13, 4, 18, 6, N.pD)
+    b.line(18, 6, 20, 10, N.pD)
+
+    b.ell(25, 9, 4, 3, N.pL)
+    b.set(26, 8, N.space)
+    b.set(26, 7, N.star)
+
+    b.poly([
+      [19, 11],
+      [23, 12],
+      [stroke ? 27 : 17, 17],
+      [16, 14]
+    ], N.oL)
+
+    b.poly([[7, 11], [10, 13], [3, 16]], N.pL)
+    b.poly([[5, 8], [1, 10], [5, 11]], N.pD)
+    return b
+  }
+
+  return null
+}
+
+function coastalWalkingSprite(name, phase) {
+  const rows = newAnimalPixels[name]
+  const width = Math.max(...rows.map(row => row.length))
+  const b = new Buf(width, rows.length + 2)
+
+  paintAnimalPixels(b, rows)
+
+  const y = rows.length - 1
+  const step = phase % 2
+  const rear = Math.floor(width * 0.35)
+  const front = Math.floor(width * 0.70)
+
+  b.rect(rear + step, y, 3, 2, N.wSh)
+  b.rect(front - step, y, 3, 2, N.wSh)
+
+  return b
+}
+
+function redrawAnimal(name, phase) {
+  if (name === 'octopus') return animatedOctopus(phase)
+
+  const rows = newAnimalPixels[name]
+  const width = Math.max(...rows.map(row => row.length))
+  const buffer = new Buf(width, rows.length + (name === 'dragon' ? 3 : 0))
+  if (name === 'dragon') paintAnimalPixels(buffer, dragonWingPixels[phase % 4], 4, 0)
+  paintAnimalPixels(buffer, rows, 0, name === 'dragon' ? 3 : 0)
+  return buffer
+}
+
 function art(name, zone, phase) {
   const key = name + ':' + phase
   if (cache.has(key)) return cache.get(key)
-  const b = name === 'giraffe' ? giraffe() : Object.hasOwn(original,name) ? original[name]() : make(name,zone,phase)
+  const b = protectedAnimalArt.has(name)
+    ? (name === 'giraffe' ? giraffe() : Object.hasOwn(original,name) ? original[name]() : make(name,zone,phase))
+    : redrawAnimal(name, phase)
   cache.set(key,b)
   return b
 }
@@ -274,7 +680,7 @@ function smallerAnimal(sprite) {
 // Coordinates are in world degrees, independent of the camera.
 const habitatArcs = {
   city: [5, 85], alps: [95, 175], desert: [275, 355],
-  shore: [175, 188],
+  shore: [150, 265],
 }
 
 function residentRoute(zone, start, id, seconds) {
@@ -316,16 +722,38 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     if (Math.abs(f) > 1.35) continue
 
     const phase = reduced ? 0 : Math.floor(t * 5) % 2
-    const sprite = art(a.name, row[1], phase)
-    const display = typeof smallerAnimal === 'function' ? smallerAnimal(sprite) : sprite
-    const wet = zone === 'water' || (zone === 'shore' && route.degrees >= 180)
+    const wet = zone === 'water' ||
+      (zone === 'shore' && route.degrees >= 180)
+
+    const coastal = ['otter', 'penguin', 'sea turtle'].includes(a.name)
+
+    const animationPhase = reduced
+      ? 0
+      : Math.floor(t * (wet ? 7 : 4))
+
+    const sprite = a.name === 'octopus'
+      ? animatedOctopus(animationPhase % 8)
+      : coastal
+        ? wet
+          ? coastalSwimmingSprite(a.name, animationPhase)
+          : coastalWalkingSprite(a.name, animationPhase)
+        : art(a.name, row[1],
+            a.name === 'dragon' && !reduced
+              ? Math.floor(age * 7) % 4
+              : phase)
+
+    const display = smallerAnimal(sprite)
+
     const waterline = radius - (wet ? 7 : 0)
     const minDepth = display.h + 3
     const depth = minDepth + Math.max(0, 72 - minDepth) * (0.5 + 0.5 * Math.sin(t * 0.9 + seed))
     const height = insect ? 16 + Math.sin(t * 2.4) * 4
       : zone === 'sky' ? 46 + seed + phase * 2
       : zone === 'water' ? -depth
-      : wet ? -8
+      : wet ? -Math.min(
+        display.h + 12,
+        8 + (route.degrees - 180) * 0.9
+      )
       : a.name === 'kangaroo' ? Math.abs(Math.sin(t * 4)) * 6 : phase
     const fall = reduced ? 0 : 105 * (1 - Math.min(1, age / 0.8) ** 2)
     const r = waterline + height + fall
