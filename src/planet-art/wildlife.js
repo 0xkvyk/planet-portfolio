@@ -723,6 +723,26 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const age = Math.max(0, now - a.born) / 1000
     const t = reduced ? 0 : Math.max(0, age - 0.8)
     const route = residentRoute(zone, insect ? 57 : a.angle, a.id, t)
+    // Hold the dog's location while it sits and scratches.
+    const dogAction = a.name === 'dog'
+      ? getAnimalBehaviour(a.name, a.id, age, false, reduced)
+      : null
+
+    if (dogAction?.active && dogAction.action === 'scratch-ear') {
+      const actionDuration = 3
+      const pausedTime = Math.max(
+        0,
+        t - dogAction.progress * actionDuration
+      )
+
+      const pausedRoute = residentRoute(
+        zone, a.angle, a.id, pausedTime
+      )
+
+      route.degrees = pausedRoute.degrees
+      route.dir = pausedRoute.dir
+    }
+
     const angle = route.degrees * Math.PI / 180
     const f = wrap(angle - camera)
     if (Math.abs(f) > 1.35) continue

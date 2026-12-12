@@ -55,6 +55,101 @@ function withPadding(sprite, padding = 8) {
   return b
 }
 
+
+// Dedicated sitting and ear-scratching poses.
+function scratchingDog(progress) {
+  const b = new Buf(27, 25)
+
+  const scratching = progress > 0.15 && progress < 0.85
+  const stroke = Math.floor(progress * 35) % 3
+  const tilt = scratching ? 1 : 0
+
+  // Tail resting against the ground.
+  b.poly([
+    [8,19],[4,17],[1,19],
+    [3,22],[10,23]
+  ], N.wSh)
+
+  b.ell(5,20,4,2,N.skin)
+  b.set(2,19,N.core)
+
+  // Seated hindquarters.
+  b.ell(11,18,7,6,N.wSh)
+  b.ell(11,17,6,5,N.skin)
+  b.ell(10,16,4,3,N.flame)
+
+  // Upright chest.
+  b.ell(16,14,6,8,N.earth)
+  b.ell(16,13,5,7,N.skin)
+  b.ell(19,15,3,5,N.core)
+
+  // Front legs and paws.
+  b.rect(17,17,3,7,N.wSh)
+  b.rect(18,17,2,6,N.skin)
+  b.ell(19,23,3,1.5,N.core)
+
+  b.rect(13,18,3,6,N.earth)
+  b.ell(14,23,2,1.5,N.skin)
+
+  // Neck and collar.
+  b.ell(17,9,4,4,N.skin)
+  b.rect(14,11,8,2,N.brick)
+  b.set(20,12,N.flame)
+
+  // Far ear.
+  b.ell(15,5+tilt,3,5,N.earth)
+
+  // Rounded head with warm fur highlights.
+  b.ell(20,7+tilt,6,5,N.wSh)
+  b.ell(20,6+tilt,5,4,N.skin)
+  b.ell(21,4+tilt,3,2,N.flame)
+
+  // Floppy near ear.
+  b.ell(16,7+tilt,3,5,N.wSh)
+  b.ell(16,7+tilt,2,4,N.earth)
+  b.set(15,5+tilt,N.skin)
+
+  // Cream muzzle.
+  b.ell(23,9+tilt,4,3,N.core)
+  b.ell(24,10+tilt,2,1.5,N.skin)
+
+  // Eye and nose.
+  b.rect(22,6+tilt,2,2,N.space)
+  b.set(22,6+tilt,N.core)
+  b.set(26,8+tilt,N.space)
+  b.set(25,10+tilt,N.wSh)
+
+  if (scratching) {
+    // The raised hind leg bends towards the ear.
+    const pawX = 14 + stroke % 2
+    const pawY = 7 + stroke * 2
+
+    b.poly([
+      [9,19],[8,15],[11,12],
+      [pawX,pawY],[pawX+3,pawY+1],
+      [14,15],[13,19]
+    ], N.wSh)
+
+    b.poly([
+      [10,18],[10,15],[12,12],
+      [pawX+1,pawY+1],[14,15],
+      [12,18]
+    ], N.skin)
+
+    b.ell(pawX+1,pawY+1,2,2,N.flame)
+
+    // Tiny paw details.
+    b.set(pawX,pawY,N.core)
+    b.set(pawX+2,pawY+1,N.earth)
+  } else {
+    // Hind paw resting naturally beside the body.
+    b.ell(10,22,4,2,N.earth)
+    b.ell(11,22,3,1.5,N.skin)
+  }
+
+  return b
+}
+
 export function applyAnimalAction(sprite, behaviour, waterDepth = 0) {
   const result = {
     sprite,
@@ -76,10 +171,21 @@ export function applyAnimalAction(sprite, behaviour, waterDepth = 0) {
       break
     }
 
-    case 'tail-chase': {
-      result.flip = Math.floor(p * 8) % 2 === 1
-      result.lift = hop * 2
-      result.horizontal = Math.sin(p * Math.PI * 4) * 3
+    case 'scratch-ear': {
+      const pose = scratchingDog(p)
+
+      // Match the seated pose to the original dog's proportions.
+      const targetWidth = sprite.w * 0.85
+      const targetHeight = sprite.h * 1.10
+
+      const scale = Math.min(
+        targetWidth / pose.w,
+        targetHeight / pose.h
+      )
+
+      result.sprite = reshape(pose, scale, scale)
+      result.lift = 0
+      result.rotation = 0
       break
     }
 

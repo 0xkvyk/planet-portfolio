@@ -3,7 +3,7 @@
 
 export const animalBehaviours = {
   'cat':           { action: 'groom',       interval: 19, duration: 4 },
-  'dog':           { action: 'tail-chase',  interval: 17, duration: 3 },
+  'dog':           { action: 'scratch-ear',  interval: 17, duration: 3 },
   'rabbit':        { action: 'binky',       interval: 12, duration: 2 },
   'guinea pig':    { action: 'popcorn',     interval: 14, duration: 2 },
 
@@ -37,7 +37,7 @@ export const animalBehaviours = {
 }
 
 const landActions = new Set([
-  'groom', 'tail-chase', 'binky', 'popcorn',
+  'groom', 'scratch-ear', 'binky', 'popcorn',
   'snow-pounce', 'eat-bamboo', 'stretch', 'pounce',
   'mountain-hop', 'tail-blanket', 'kneel',
   'show-joey', 'dig', 'roll', 'belly-slide',
