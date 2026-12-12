@@ -87,6 +87,9 @@ const certDialog =
 
 let boatLadder = 0
 let boatBusy = false
+let boatBoarding = false
+let boatOnDeck = false
+let boatProgress = 0
 
 const boatTarget =
   226 + Math.asin(26 / 262) * 180 / Math.PI
@@ -150,6 +153,9 @@ function draw() {
     mountainActive: mountainState !== 'outside',
     mountainProgress,
     boatLadder,
+    boatBoarding,
+    boatOnDeck,
+    boatProgress,
     landedCanopy,
     mountainDescending: mountainState === 'descending',
     mountainAtSummit: mountainState === 'summit',
@@ -182,7 +188,7 @@ function draw() {
 }
 
 function go(next: number, direction = 0) {
-  if (boatBusy) return
+  if (boatBusy || boatOnDeck) return
   if (
     houseState !== 'outside' ||
     mountainState !== 'outside'
@@ -683,34 +689,65 @@ async function deployBoatLadder() {
   stopMoving()
   boatBusy = true
 
-  const initialAngle = angle
-  const opening = boatLadder < 0.5
-
-  boardBoatButton.textContent = opening
-    ? 'Lowering rope ladder...'
-    : 'Retracting rope ladder...'
+  const leaving = boatOnDeck
 
   try {
-    if (opening) {
-      await animateHouse(250, p => {
+    if (leaving) {
+      boardBoatButton.textContent = 'Climbing down...'
+
+      boatBoarding = true
+      boatOnDeck = false
+
+      await animateHouse(2600, p => {
+        boatProgress = 1 - p
+      })
+
+      boatBoarding = false
+      boatProgress = 0
+
+      await animateHouse(650, p => {
+        boatLadder = 1 - p
+      })
+
+      boardBoatButton.textContent =
+        '[ W / ↑ ] Board expedition boat'
+
+    } else {
+      boardBoatButton.textContent =
+        'Approaching ladder...'
+
+      const initialAngle = angle
+
+      await animateHouse(300, p => {
         angle = initialAngle +
           (boatTarget - initialAngle) * p
       })
+
+      boardBoatButton.textContent =
+        'Lowering rope ladder...'
+
+      await animateHouse(850, p => {
+        boatLadder = p
+      })
+
+      boardBoatButton.textContent =
+        'Climbing aboard...'
+
+      boatProgress = 0
+      boatBoarding = true
+
+      await animateHouse(3400, p => {
+        boatProgress = p
+      })
+
+      boatOnDeck = true
+      boatBoarding = false
+
+      boardBoatButton.textContent =
+        '[ S / ↓ ] Leave expedition boat'
     }
-
-    const initial = boatLadder
-    const target = opening ? 1 : 0
-
-    await animateHouse(850, p => {
-      boatLadder = initial +
-        (target - initial) * p
-    })
   } finally {
     boatBusy = false
-    boardBoatButton.textContent = opening
-      ? '[ S / ↓ ] Retract ladder'
-      : '[ W / ↑ ] Board expedition boat'
-
     canvas.focus()
     draw()
   }
@@ -747,8 +784,8 @@ window.addEventListener('keydown', event => {
     event.code === 'KeyS' ||
     event.code === 'ArrowDown'
 
-  if ((enter && boatLadder === 0) ||
-      (exit && boatLadder === 1)) {
+  if ((enter && !boatOnDeck) ||
+      (exit && boatOnDeck)) {
     event.preventDefault()
     void deployBoatLadder()
   }

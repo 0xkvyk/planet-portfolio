@@ -4,7 +4,7 @@ export const BOAT_ANGLE = 226
 
 export const BOAT_GEOMETRY = {
   width: 100,
-  height: 82,
+  height: 104,
   ladderX: 76,
   deckY: 54,
   waterY: 75,
@@ -23,7 +23,7 @@ export function expeditionBoat(frame = 0, ladderProgress = 0) {
 
   if (cache.has(key)) return cache.get(key)
 
-  const b = new Buf(100, 82)
+  const b = new Buf(100, 104)
 
   // ========================================
   // MAST AND SAIL
@@ -268,14 +268,14 @@ export function expeditionBoat(frame = 0, ladderProgress = 0) {
     b.line(74, 56, 79, 56, N.earth)
     b.line(74, 58, 79, 58, N.skin)
   } else {
-    const length = ladder * 4
+    const length = ladder * 4 + 8
 
     // Two suspension ropes.
     b.line(73, 53, 73, 54 + length, N.skin)
     b.line(79, 53, 79, 54 + length, N.earth)
 
     // Sequentially deployed wooden rungs.
-    for (let i = 0; i < ladder; i++) {
+    for (let i = 0; i < ladder + 2; i++) {
       const y = 56 + i * 4
 
       b.line(73, y, 79, y, N.wSh)

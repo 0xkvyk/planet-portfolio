@@ -1,3 +1,4 @@
+import { paintBoardingCharacter } from './boarding-character.js'
 import { expeditionBoat } from './expedition-boat.js'
 import { landedCanopySprite, CANOPY_LIFETIME } from './landed-canopy.js'
 import { paintParaglider } from './paraglider.js'
@@ -131,13 +132,36 @@ function frame(p, opt) {
   P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(O.tent(), 326); P(O.acacia(34, 9), 337); P(O.cactus(20), 347); P(O.tent(), 354)
    
   // ocean (zone 2: 180..270)
-   P(
-    expeditionBoat(
-      opt.reduced ? 0 : Math.floor((opt.now || 0) / 220),
-      opt.boatLadder || 0
-    ),
+   const vessel = expeditionBoat(
+    opt.reduced
+      ? 0
+      : Math.floor((opt.now || 0) / 220),
+    opt.boatLadder || 0
+  )
+
+  // Copy the cached artwork before adding the character.
+  const boardingVessel = new Buf(vessel.w, vessel.h)
+  boardingVessel.d.set(vessel.d)
+
+  if (opt.boatBoarding || opt.boatOnDeck) {
+    paintBoardingCharacter(
+      boardingVessel,
+      opt.boatOnDeck ? 1 : (opt.boatProgress || 0)
+    )
+  }
+
+  P(
+    boardingVessel,
     226,
-    { sink: 12 + (opt.reduced ? 0 : Math.round(Math.sin((opt.now || 0) / 650))) }
+    {
+      ax: 50,
+      ay: 81,
+      sink: 12 + (
+        opt.reduced
+          ? 0
+          : Math.round(Math.sin((opt.now || 0) / 650))
+      )
+    }
   );    
   tufts(B, p, 3, N.dune, 5, 21); tufts(B, p, 1, N.pD, 9, 5)
   glow(B, lights)
@@ -178,7 +202,9 @@ function frame(p, opt) {
 
   if (!opt.characterInside &&
       !opt.houseTransition &&
-      !opt.mountainActive) blit(
+      !opt.mountainActive
+      && !opt.boatBoarding
+      && !opt.boatOnDeck) blit(
     B,
     person,
     CX,
