@@ -118,9 +118,37 @@ function nearBoatLadder() {
   ) <= 3.5
 }
 
+let fossilState = 'outside'
+let fossilProgress = 0
+let fossilExcavation = 0
+
+// Position the character above the buried skull.
+const fossilTarget = 326 + Math.atan2(24, 230) * 180 / Math.PI
+
+const fossilPrompt =
+  document.querySelector<HTMLDivElement>('#fossil-prompt')!
+
+const fossilButton =
+  document.querySelector<HTMLButtonElement>('#excavate-fossil')!
+
+function nearFossil() {
+  return Math.abs(
+    ((angle - fossilTarget + 540) % 360) - 180
+  ) <= 4
+}
+
 let lastDraw = 0
 
 function draw() {
+  fossilPrompt.hidden =
+    !nearFossil() ||
+    fossilState !== 'outside' ||
+    houseState !== 'outside' ||
+    mountainState !== 'outside' ||
+    boatBusy ||
+    boatOnDeck ||
+    !form.hidden
+
   boatPrompt.hidden =
     !nearBoatLadder() ||
     houseState !== 'outside' ||
@@ -168,6 +196,11 @@ function draw() {
     boatBoarding,
     boatOnDeck,
     boatProgress,
+    fossilActive: fossilState !== 'outside' &&
+      fossilState !== 'approaching',
+    fossilState,
+    fossilProgress,
+    fossilExcavation,
     boatJumping,
     boatJumpProgress,
     boatCabinState,
@@ -204,6 +237,7 @@ function draw() {
 }
 
 function go(next: number, direction = 0) {
+  if (fossilState !== 'outside') return
   if (
     boatBusy ||
     boatOnDeck ||
@@ -952,3 +986,102 @@ projectsDialog.addEventListener('keydown', event => {
     }
   }
 })
+
+
+async function excavateFossil() {
+  if (
+    fossilState !== 'outside' ||
+    !nearFossil() ||
+    houseState !== 'outside' ||
+    mountainState !== 'outside' ||
+    boatBusy ||
+    boatOnDeck ||
+    !form.hidden
+  ) return
+
+  stopMoving()
+
+  fossilState = 'approaching'
+  fossilPrompt.hidden = true
+
+  const initialAngle = angle
+  swimHeadLeft = fossilTarget < initialAngle
+
+  try {
+    await animateHouse(300, p => {
+      angle = initialAngle +
+        (fossilTarget - initialAngle) * p
+
+      characterMoving = true
+      characterDistance += 1
+    })
+
+    characterMoving = false
+
+    // Kneel and prepare the shovel.
+    fossilState = 'preparing'
+    fossilProgress = 0
+
+    await animateHouse(500, p => {
+      fossilProgress = p
+    })
+
+    // Remove the upper sediment.
+    fossilState = 'digging'
+
+    await animateHouse(2000, p => {
+      fossilProgress = p
+      fossilExcavation = p * 0.65
+    })
+
+    // Switch to the archaeological brush.
+    fossilState = 'brushing'
+    fossilProgress = 0
+
+    await animateHouse(2000, p => {
+      fossilProgress = p
+      fossilExcavation = 0.65 + p * 0.35
+    })
+
+    // The fossil remains exposed after discovery.
+    fossilExcavation = 1
+
+    // Reconstruction will be connected here next.
+  } finally {
+    fossilState = 'outside'
+    fossilProgress = 0
+    characterMoving = false
+
+    canvas.focus()
+    draw()
+  }
+}
+
+fossilButton.addEventListener('click', () => {
+  void excavateFossil()
+})
+
+window.addEventListener('keydown', event => {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey
+  ) return
+
+  if (event.target instanceof HTMLElement &&
+      (event.target.isContentEditable ||
+       event.target.closest('input, textarea, select'))) return
+
+  if (
+    (event.code === 'KeyS' ||
+     event.code === 'ArrowDown') &&
+    !fossilPrompt.hidden
+  ) {
+    event.preventDefault()
+    void excavateFossil()
+  }
+})
+
+draw()
