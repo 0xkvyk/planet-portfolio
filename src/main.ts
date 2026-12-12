@@ -26,15 +26,6 @@ const list = document.querySelector<HTMLDataListElement>('#animal-list')!
 const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
-function loadResidents(): Resident[] {
-  try {
-    const data: unknown = JSON.parse(readLocal(residentsKey) ?? '[]')
-    if (!Array.isArray(data)) return []
-    return data.filter((r): r is Resident => r && typeof r.name === 'string' &&
-      Number.isFinite(r.id) && Number.isFinite(r.angle) && Number.isFinite(r.born) &&
-      resolveAnimal(r.name)?.[0] === r.name).slice(-50)
-  } catch { return [] }
-}
 const residents: Resident[] = []
 let lastDraw = 0
 
