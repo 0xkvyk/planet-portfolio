@@ -1046,7 +1046,9 @@ async function excavateFossil() {
     // The fossil remains exposed after discovery.
     fossilExcavation = 1
 
-    // Reconstruction will be connected here next.
+    // Reveal the prehistoric memory after excavation.
+    // Underground discovery will begin here.
+
   } finally {
     fossilState = 'outside'
     fossilProgress = 0

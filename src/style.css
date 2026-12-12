@@ -328,3 +328,31 @@ button:hover { border-color: #f6c36a; }
   color: #fff0c2;
   font-family: monospace;
 }
+
+/* ECHOES fossil excavation */
+
+#fossil-prompt {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 18%;
+  transform: translateX(-50%);
+}
+
+#fossil-prompt[hidden] {
+  display: none;
+}
+
+#excavate-fossil {
+  border: 2px solid #c98a5e;
+  background: #0c1220;
+  color: #fff0c2;
+  font: 13px monospace;
+  box-shadow: 4px 4px #04060b;
+}
+
+/* Keep the excavation prompt clear of the buried fossil. */
+#fossil-prompt {
+  bottom: auto;
+  top: 22%;
+}

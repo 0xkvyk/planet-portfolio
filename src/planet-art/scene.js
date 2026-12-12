@@ -149,10 +149,11 @@ function frame(p, opt) {
   P(O.tent(), 50); P(O.sign(), 58); P(O.building(26, 62, 9), 67); P(O.building(20, 36, 12), 75); P(O.building(30, 48, 15), 83)
   // desert (zone 3: 270..360)
   P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(
-    dinosaurFossil(opt.fossilExcavation || 0,
-      opt.reduced
-        ? 0
-        : Math.floor((opt.now || 0) / 180)
+    dinosaurFossil(
+            opt.fossilExcavation || 0,
+            opt.reduced
+              ? 0
+              : Math.floor((opt.now || 0) / 180)
     ),
     326, { sink: 32 }); P(O.acacia(34, 9), 308); P(O.cactus(20), 347); P(O.tent(), 354)
    
@@ -300,6 +301,8 @@ function frame(p, opt) {
       B, tool, phase, CX, wy
     )
   }
+
+  
 
   return B
 }
