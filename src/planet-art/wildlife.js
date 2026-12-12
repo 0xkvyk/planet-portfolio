@@ -1,0 +1,337 @@
+import { Buf, N, wrap, blit } from './engine.js'
+import * as original from './animals.js'
+import { giraffe } from './objects.js'
+export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["hamster", "city"], ["guinea pig", "city"], ["mouse", "city"], ["rat", "city"], ["ferret", "city"], ["hedgehog", "city"], ["squirrel", "city"], ["raccoon", "city"], ["skunk", "city"], ["opossum", "city"], ["horse", "city"], ["pony", "city"], ["donkey", "city"], ["cow", "city"], ["pig", "city"], ["sheep", "city"], ["goat", "city"], ["fox", "alps"], ["wolf", "alps"], ["bear", "alps"], ["polar bear", "alps"], ["panda", "alps"], ["red panda", "alps"], ["deer", "alps"], ["moose", "alps"], ["elk", "alps"], ["mountain goat", "alps"], ["lynx", "alps"], ["snow leopard", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["jaguar", "alps"], ["cougar", "alps"], ["bobcat", "alps"], ["wild boar", "alps"], ["badger", "alps"], ["unicorn", "alps"], ["lion", "desert"], ["elephant", "desert"], ["giraffe", "desert"], ["zebra", "desert"], ["rhino", "desert"], ["hippo", "desert"], ["camel", "desert"], ["kangaroo", "desert"], ["koala", "desert"], ["sloth", "desert"], ["gorilla", "desert"], ["chimpanzee", "desert"], ["orangutan", "desert"], ["meerkat", "desert"], ["armadillo", "desert"], ["tortoise", "desert"], ["lizard", "desert"], ["chameleon", "desert"], ["snake", "desert"], ["scorpion", "desert"], ["whale", "water"], ["blue whale", "water"], ["orca", "water"], ["dolphin", "water"], ["shark", "water"], ["hammerhead", "water"], ["manta ray", "water"], ["stingray", "water"], ["octopus", "water"], ["squid", "water"], ["kraken", "water"], ["jellyfish", "water"], ["seahorse", "water"], ["clownfish", "water"], ["goldfish", "water"], ["tuna", "water"], ["eel", "water"], ["sea turtle", "water"], ["lobster", "water"], ["crab", "water"], ["otter", "shore"], ["penguin", "shore"], ["seal", "shore"], ["walrus", "shore"], ["crocodile", "shore"], ["alligator", "shore"], ["frog", "shore"], ["duck", "shore"], ["goose", "shore"], ["flamingo", "shore"], ["eagle", "sky"], ["owl", "sky"], ["bat", "sky"], ["parrot", "sky"], ["hummingbird", "sky"], ["pigeon", "sky"], ["crow", "sky"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"]]
+const names = new Map(catalogue.map(row => [row[0], row]))
+const aliases = new Map([['kitty','cat'],['puppy','dog'],['bunny','rabbit'],['sea otter','otter'],['killer whale','orca'],['bald eagle','eagle'],['western dragon','dragon']])
+export function resolveAnimal(text) {
+  const n = text.trim().toLowerCase().replace(/[-_\s]+/g,' ')
+  return names.get(aliases.get(n) ?? n) ?? names.get(n.replace(/s$/, ''))
+}
+export function arrivalAngle(row, current) {
+  if (row[0] === 'bee' || row[0] === 'butterfly') return 57
+  return ({city:38,alps:145,desert:313,water:219,shore:180})[row[1]] ?? current
+}
+const cache = new Map()
+const inSet = (n,s) => s.split('|').includes(n)
+function art(name, zone, phase) {
+  const key = name + ':' + phase
+  if (cache.has(key)) return cache.get(key)
+  const b = name === 'giraffe' ? giraffe() : Object.hasOwn(original,name) ? original[name]() : make(name,zone,phase)
+  cache.set(key,b)
+  return b
+}
+function guineaPig(step) {
+  const b = new Buf(28, 17)
+  // Small paws sit under the body, not on long legs.
+  b.rect(7 + step, 14, 4, 3, N.wSh)
+  b.rect(18 - step, 14, 4, 3, N.wSh)
+  b.ell(12, 10, 10, 6, N.earth)
+  b.ell(11, 8, 8, 4, N.skin)
+  b.ell(9, 7, 5, 3, N.tent)
+  b.ell(20, 10, 6, 5, N.skin)
+  b.ell(18, 5, 2.5, 2, N.wSh)
+  b.set(18, 5, N.tent)
+  // Cream blaze, cheek, and muzzle.
+  b.poly([[20, 5], [23, 6], [22, 10], [19, 12], [18, 10]], N.core)
+  b.ell(22, 12, 4, 2.5, N.flame)
+  b.ell(23, 11, 3, 2, N.core)
+  b.rect(21, 8, 2, 2, N.space)
+  b.set(21, 8, N.star)
+  b.set(25, 10, N.wSh)
+  b.set(24, 12, N.earth)
+  return b
+}
+
+// Dedicated silhouettes, drawn at their intended relative sizes.
+function referenceSprite(n, f) {
+  if (n === 'bee') {
+    const b = new Buf(17, 12)
+    b.ell(7, f ? 3 : 5, 4, 2, N.cloud)
+    b.ell(9, f ? 2 : 4, 3, 2, N.star)
+    b.ell(6, 8, 5, 3, N.wSh)
+    b.ell(6, 8, 4, 2.5, N.flame)
+    b.rect(4, 6, 1, 4, N.wSh)
+    b.rect(7, 6, 1, 5, N.wSh)
+    b.ell(10, 7, 2.5, 2.5, N.tent)
+    b.ell(13, 7, 2, 2, N.earth)
+    b.line(12, 5, 11, 3, N.skin)
+    b.line(14, 5, 15, 3, N.skin)
+    b.set(13, 6, N.core)
+    return b
+  }
+  if (n === 'butterfly') {
+    const b = new Buf(21, 17), y = f ? 1 : 4
+    for (const x of [5, 16]) {
+      b.ell(x, y + 5, 5, 5, N.wSh)
+      b.ell(x, y + 5, 4, 4, N.fire)
+      b.ell(x, 12, 3.5, 3.5, N.tent)
+      b.set(x, y + 4, N.core)
+      b.set(x, 13, N.flame)
+    }
+    b.rect(10, 5, 1, 10, N.earth)
+    b.line(10, 6, 8, 3, N.skin)
+    b.line(10, 6, 12, 3, N.skin)
+    return b
+  }
+  if (n === 'kangaroo') {
+    const b = new Buf(32, 29)
+    b.poly([[1, 25], [12, 20], [17, 15], [20, 20], [12, 24]], N.earth)
+    b.ell(18, 18, 6, 7, N.skin)
+    b.ell(21, 15, 4, 6, N.tent)
+    b.ell(23, 16, 2, 4, N.flame)
+    b.ell(24, 8, 4, 4, N.skin)
+    b.ell(27, 9, 3, 2, N.skin)
+    b.line(22, 6, 21, 1, N.skin)
+    b.line(25, 5, 26, 0, N.skin)
+    b.line(23, 13, 28, 16, N.earth)
+    b.ell(18, 21, 4, 4, N.earth)
+    b.line(18, 22, 22 - f * 3, 27 - f * 2, N.skin)
+    b.rect(21 - f * 3, 27 - f * 2, 6, 2, N.skin)
+    b.set(25, 7, N.space)
+    b.set(29, 9, N.wSh)
+    return b
+  }
+  if (n === 'sea turtle') {
+    const b = new Buf(31, 20)
+    b.poly([[6, 11], [1, 13], [7, 14]], N.pL)
+    b.ell(14, 10, 10, 6, N.pD)
+    b.ell(14, 8, 8, 4, N.pL)
+    b.line(8, 9, 12, 6, N.pD)
+    b.line(12, 6, 17, 6, N.pD)
+    b.line(17, 6, 20, 9, N.pD)
+    b.line(8, 13, 21, 13, N.skin)
+    b.ell(25, 10, 4, 3, N.pL)
+    b.poly([[18, 12], [23, 13], [f ? 26 : 20, f ? 16 : 19], [17, 16]], N.oL)
+    b.poly([[8, 12], [10, 14], [5, 17]], N.pL)
+    b.set(26, 9, N.space)
+    b.set(27, 8, N.star)
+    return b
+  }
+}
+
+// Big cats are drawn separately from the generic quadruped.
+function bigCatSprite(name, step) {
+  const tiger = name === 'tiger'
+  const b = new Buf(39, 23)
+  const ink = N.space, shade = tiger ? N.brick : N.wSh
+  const coat = tiger ? N.fire : N.skin, light = tiger ? N.flame : N.tent
+  const cream = tiger ? N.core : N.flame
+  const poly = (pts, col) => b.poly(pts, col)
+  // Tail: heavy and low on the tiger; long and curled on the leopard.
+  const tail = tiger ? [[13,13],[8,14],[4,13],[2,11],[1,8]] : [[13,12],[8,13],[4,12],[2,9],[2,5],[4,3]]
+  for (let i=1;i<tail.length;i++) {
+    const [x,y]=tail[i-1], [u,v]=tail[i]
+    for (let d=0;d<3;d++) b.line(x,y+d,u,v+d,ink)
+    b.line(x,y+1,u,v+1,coat)
+  }
+  for (const [x,y] of tiger ? [[3,13],[7,15],[10,14]] : [[2,8],[4,13],[8,14]]) b.set(x,y,ink)
+  // Far legs sit behind the belly; near paws move in opposite phases.
+  const rear = step ? 13 : 10, fore = step ? 28 : 31
+  poly([[13,14],[17,14],[17,18],[19-step*2,21],[15-step*2,21],[13,18]],shade)
+  poly([[26,14],[30,14],[29,18],[27+step*2,21],[23+step*2,21],[25,17]],shade)
+  const outline = tiger ? [[8,12],[10,9],[15,8],[21,8],[26,6],[31,6],[34,8],[35,12],[32,16],[28,17],[24,17],[21,18],[15,17],[11,17],[8,15]] : [[8,12],[10,9],[15,8],[21,9],[26,8],[30,7],[34,8],[35,11],[32,14],[28,15],[25,16],[20,16],[15,17],[10,16],[8,15]]
+  poly(outline,ink)
+  poly(tiger ? [[9,12],[12,10],[16,9],[22,9],[27,7],[31,8],[33,10],[32,14],[27,16],[22,17],[16,16],[11,16],[9,14]] : [[9,12],[12,10],[16,9],[21,10],[26,9],[31,8],[33,10],[31,13],[27,14],[24,15],[19,15],[15,16],[11,15],[9,14]],coat)
+  poly([[10,13],[15,14],[20,14],[25,13],[28,12],[28,15],[23,16],[17,16],[12,15]],cream)
+  poly([[11,13],[15,14],[15,17],[rear+2,20],[rear+3,22],[rear-1,22],[rear-2,20],[10,17]],ink)
+  poly([[12,14],[14,15],[14,17],[rear+1,20],[rear+2,21],[rear,21],[rear-1,20],[11,17]],coat)
+  poly([[26,12],[30,13],[29,17],[fore,20],[fore+2,22],[fore-2,22],[fore-3,20],[25,17]],ink)
+  poly([[27,13],[29,14],[28,17],[fore-1,20],[fore+1,21],[fore-1,21],[fore-2,20],[26,17]],coat)
+  if (tiger) {
+    // Tapered stripes wrap over the shoulder and flank.
+    for (const [x,y,len] of [[12,10,3],[16,9,4],[20,9,4],[24,9,4],[27,8,4]]) {
+      b.line(x,y,x+1,y+len-1,ink)
+      b.set(x+1,y,ink)
+    }
+    b.set(rear,19,ink); b.set(fore-1,19,ink)
+  } else {
+    // Small open rosettes, with a warmer center rather than vertical bars.
+    for (const [x,y] of [[12,11],[17,10],[21,12],[25,10],[16,14]]) {
+      b.set(x,y,ink); b.set(x-1,y+1,ink); b.set(x+1,y+1,ink)
+      b.set(x,y+1,light); b.set(x,y+2,ink)
+    }
+    b.set(rear,19,ink); b.set(fore-1,19,ink)
+  }
+  // Low feline head, rounded ears and a pale muzzle.
+  b.ell(29,7,2.4,2.5,ink); b.ell(33,7,2.1,2.1,ink)
+  b.set(29,6,cream); b.set(33,6,coat)
+  b.ell(32,10,tiger?5:4.5,tiger?4.5:3.7,ink)
+  b.ell(32,10,tiger?4:3.7,tiger?3.5:2.9,coat)
+  b.ell(35,12,3,2,cream)
+  b.set(36,11,ink); b.set(37,11,ink); b.set(35,13,shade)
+  b.set(33,9,cream); b.set(34,9,ink)
+  if(tiger) { b.line(30,8,31,10,ink); b.set(30,11,ink); b.set(31,12,cream) }
+  else { b.set(30,9,ink); b.set(31,11,ink) }
+  return b
+}
+
+function make(n,z,f) {
+  if (n === 'tiger' || n === 'leopard') return bigCatSprite(n, f)
+  const reference = referenceSprite(n, f)
+  if (reference) return reference
+  if (n === 'guinea pig') return guineaPig(f)
+  const b = new Buf(38,28), pale=N.core, shade=N.shadow
+  const ink=[N.skin,N.tent,N.rockL,N.fire,N.earth,N.cloud,N.pL,N.dune]
+  let c=ink[[...n].reduce((a,k)=>a*17+k.charCodeAt(0),0)>>>0 & 7]
+  const e=(...a)=>b.ell(...a), r=(...a)=>b.rect(...a), l=(...a)=>b.line(...a), p=(a,k=c)=>b.poly(a,k)
+  const eye=(x,y)=>{b.set(x,y,shade); b.set(x-1,y,pale)}
+  if(inSet(n,'octopus|squid|kraken|jellyfish|crab|lobster|scorpion')) {
+    if(n==='squid') p([[11,14],[19,2],[27,14]])
+    else e(19,12,n==='jellyfish'?10:8,7,c)
+    for(let i=0;i<8;i++){const x=11+i*2;l(x,15,x+i-4,23+(i+f)%3,c)}
+    if(inSet(n,'crab|lobster|scorpion')){e(5,14,4,3,c);e(33,14,4,3,c);l(6,14,12,19,c);l(31,14,25,19,c)}
+    if(n==='scorpion') {l(15,12,9,4,c);l(9,4,14,2,c)}
+    eye(16,12);eye(23,12)
+  } else if(inSet(n,'snake|eel|seahorse')) {
+    const pts=n==='seahorse'?[[26,6],[20,10],[22,16],[17,23],[12,21],[14,17]]:[[2,21],[8,15],[15,19+f],[22,14],[29,17],[33,11]]
+    for(let i=1;i<pts.length;i++)for(let d=0;d<3;d++)l(pts[i-1][0],pts[i-1][1]+d,pts[i][0],pts[i][1]+d,c)
+    e(pts[n==='seahorse'?0:5][0],pts[n==='seahorse'?0:5][1],4,3,c);eye(n==='seahorse'?27:34,n==='seahorse'?5:10)
+  } else if(z==='water' && n!=='sea turtle' || inSet(n,'seal|walrus')) {
+    c=n==='orca'?N.sil:inSet(n,'clownfish|goldfish')?N.fire:inSet(n,'seal|walrus')?c:N.oM
+    p([[11,15],[1,8+f],[4,15],[1,22-f],[12,17]])
+    if(n.endsWith('ray')){p([[6,16],[18,5],[36,16],[20,23]]);l(7,17,1,25,N.oL)}
+    else {e(22,15,13,6,c);e(23,18,10,2,N.cloud);p([[15,11],[20,4],[23,11]]);p([[18,17],[24,24],[27,17]])}
+    if(n==='hammerhead')r(29,9,7,10,c)
+    if(n==='dolphin')r(30,14,7,2,c)
+    if(n==='orca')e(27,12,4,2,pale)
+    if(n==='clownfish'){r(17,10,2,10,pale);r(24,10,2,10,pale)}
+    if(n==='walrus'){r(31,17,1,7,pale);r(34,17,1,6,pale)}
+    eye(31,14)
+  } else if(z==='sky'||inSet(n,'duck|goose|penguin|flamingo')) {
+    const wing=f?5:14
+    if(z==='sky'){
+      p([[19,15],[5,wing],[1,wing+3],[7,wing+9],[18,19]])
+      p([[20,15],[33,wing],[37,wing+4],[30,wing+9],[21,19]])
+      if(n==='butterfly'){e(9,wing+5,7,5,c);e(29,wing+5,7,5,c);e(9,wing+5,3,2,pale);e(29,wing+5,3,2,pale)}
+      if(n==='bat')p([[17,13],[17,6],[20,11],[23,6],[23,14]])
+    }
+    if(n==='penguin')c=N.sil
+    e(19,17,n==='penguin'?6:8,n==='penguin'?9:5,c)
+    e(23,18,4,4,n==='penguin'?pale:N.skin)
+    const hy=n==='flamingo'||n==='goose'?7:12
+    if(hy===7)l(24,17,27,7,c)
+    if(n==='flamingo'){l(19,20,18,27,c);l(22,20,24,27,c)}
+    e(27,hy,4,4,c)
+    if(!inSet(n,'bat|butterfly|bee'))p([[30,hy-2],[36,hy],[30,hy+2]],N.flame)
+    if(n==='bee'){r(15,14,2,7,shade);r(20,14,2,7,shade)}
+    eye(28,hy-1)
+  } else {
+    const low=inSet(n,'mouse|rat|hamster|guinea pig|ferret|lizard|chameleon|crocodile|alligator|tortoise|sea turtle|frog|hedgehog|armadillo')
+    const tall=inSet(n,'horse|pony|donkey|zebra|unicorn|deer|elk|moose|camel')
+    const bulk=inSet(n,'bear|polar bear|panda|elephant|rhino|hippo|cow|gorilla')
+    const y=low?20:17, hy=tall?10:y-5
+    if(inSet(n,'polar bear|sheep|zebra|unicorn|panda|snow leopard'))c=N.star
+    l(10,y,3,y-4,c)
+    if(inSet(n,'red panda|raccoon|squirrel|skunk'))e(6,y-4,5,4,c)
+    for(const [i,x] of [10,14,23,27].entries())r(x,y+2,bulk?3:2,25-y+(i+f)%2,c)
+    e(18,y,bulk?13:11,low?4:6,c)
+    e(19,y-2,7,2,c===N.star?N.cloud:N.skin)
+    if(n==='camel'){e(14,12,5,5,c);e(22,12,5,5,c)}
+    if(tall)p([[22,y],[26,hy],[31,hy],[28,y]])
+    if(inSet(n,'tortoise|sea turtle'))e(17,y-2,10,6,N.pD)
+    if(inSet(n,'hedgehog|armadillo'))for(let x=8;x<26;x+=3)p([[x,y-2],[x+1,y-8],[x+3,y-2]])
+    if(inSet(n,'rabbit|donkey')){r(25,hy-10,2,8,c);r(29,hy-9,2,8,c)}
+    else if(inSet(n,'cat|lynx|bobcat|wolf|tiger|cougar')){p([[23,hy],[25,hy-8],[28,hy]]);p([[28,hy],[31,hy-8],[33,hy]])}
+    else {e(25,hy-4,2,2,c);e(30,hy-4,2,2,c)}
+    if(inSet(n,'deer|moose|elk|goat|mountain goat|cow')){l(26,hy-2,23,hy-8,N.skin);l(29,hy-2,32,hy-8,N.skin)}
+    if(n==='unicorn')p([[29,hy-3],[33,hy-10],[32,hy-2]],N.flame)
+    e(28,hy,bulk?6:5,4,c);e(32,hy+2,3,2,N.skin)
+    if(n==='elephant'){e(26,hy+1,4,5,N.cloud);l(33,hy,35,hy+9,c);l(34,hy,36,hy+8,c);l(33,hy+4,37,hy+2,pale)}
+    if(n==='rhino')p([[32,hy],[35,hy-5],[36,hy+2]],pale)
+    if(inSet(n,'pig|hippo|wild boar'))e(33,hy+2,4,2,N.skin)
+    if(inSet(n,'tiger|zebra|leopard|snow leopard|jaguar'))for(let x=10;x<26;x+=4)r(x,y-3,1,inSet(n,'tiger|zebra')?5:2,shade)
+    if(inSet(n,'panda|raccoon|red panda'))e(29,hy-1,3,2,shade)
+    if(n==='skunk')l(9,y-4,23,y-5,pale)
+    eye(30,hy-1)
+  }
+  return b
+}
+const animalScale = 0.85
+const smallerSprites = new WeakMap()
+
+function smallerAnimal(sprite) {
+  const cached = smallerSprites.get(sprite)
+  if (cached) return cached
+
+  const w = Math.max(1, Math.round(sprite.w * animalScale))
+  const h = Math.max(1, Math.round(sprite.h * animalScale))
+  const small = new Buf(w, h)
+
+  // Keep the original palette and sharp pixel edges.
+  for (let y = 0; y < h; y++) {
+    const sy = Math.floor(y * (sprite.h - 1) / Math.max(1, h - 1) + 0.5)
+    for (let x = 0; x < w; x++) {
+      const sx = Math.floor(x * (sprite.w - 1) / Math.max(1, w - 1) + 0.5)
+      small.d[y * w + x] = sprite.d[sy * sprite.w + sx]
+    }
+  }
+
+  smallerSprites.set(sprite, small)
+  return small
+}
+
+// Coordinates are in world degrees, independent of the camera.
+const habitatArcs = {
+  city: [5, 85], alps: [95, 175], water: [185, 265], desert: [275, 355],
+  shore: [175, 188],
+}
+
+function residentRoute(zone, start, id, seconds) {
+  const seed = id % 17
+  if (zone === 'sky') {
+    const dir = id % 2 ? 1 : -1
+    return { degrees: start + dir * seconds * (8 + seed * 0.3), dir }
+  }
+  const [lo, hi] = habitatArcs[zone]
+  const u = Math.max(0, Math.min(1, (start - lo) / (hi - lo)))
+  const initial = Math.acos(1 - 2 * u) * (id % 2 ? 1 : -1)
+  const period = (zone === 'water' ? 22 : zone === 'shore' ? 14 : 32) + seed * 0.7
+  const phase = initial + seconds * 2 * Math.PI / period
+  return { degrees: lo + (hi - lo) * (1 - Math.cos(phase)) / 2,
+    dir: Math.sin(phase) < 0 ? -1 : 1 }
+}
+
+export function paintResidents(B, residents, camera, cx, cy, radius, now, reduced) {
+  for (const a of residents) {
+    const row = names.get(a.name)
+    if (!row) continue
+    const insect = a.name === 'bee' || a.name === 'butterfly'
+    const zone = insect ? 'city' : row[1]
+    const seed = a.id % 17
+    const age = Math.max(0, now - a.born) / 1000
+    const t = reduced ? 0 : Math.max(0, age - 0.8)
+    const route = residentRoute(zone, insect ? 57 : a.angle, a.id, t)
+    const angle = route.degrees * Math.PI / 180
+    const f = wrap(angle - camera)
+    if (Math.abs(f) > 1.35) continue
+
+    const phase = reduced ? 0 : Math.floor(t * 5) % 2
+    const sprite = art(a.name, row[1], phase)
+    const display = typeof smallerAnimal === 'function' ? smallerAnimal(sprite) : sprite
+    const wet = zone === 'water' || (zone === 'shore' && route.degrees >= 180)
+    const waterline = radius - (wet ? 7 : 0)
+    const minDepth = display.h + 5
+    const depth = minDepth + Math.max(0, 60 - minDepth) * (0.5 + 0.5 * Math.sin(t * 0.55 + seed))
+    const height = insect ? 16 + Math.sin(t * 2.4) * 4
+      : zone === 'sky' ? 46 + seed + phase * 2
+      : zone === 'water' ? -depth
+      : wet ? -8
+      : a.name === 'kangaroo' ? Math.abs(Math.sin(t * 4)) * 6 : phase
+    const fall = reduced ? 0 : 105 * (1 - Math.min(1, age / 0.8) ** 2)
+    const r = waterline + height + fall
+    const x = cx + r * Math.sin(f), y = cy - r * Math.cos(f)
+    blit(B, display, x, y, f, { flip: route.dir < 0 })
+
+    if (!reduced && !insect && zone !== 'sky') {
+      const contact = 0.8 * Math.sqrt(Math.max(0, 1 + height / 105))
+      const elapsed = age - contact
+      if (elapsed >= 0 && elapsed < 0.25) {
+        const sx = cx + waterline * Math.sin(f), sy = cy - waterline * Math.cos(f)
+        for (let j = -2; j <= 2; j++) {
+          B.set(sx + j * elapsed * 25, sy - 2 - Math.abs(j) * 2, wet ? N.oL : N.skin)
+        }
+      }
+    }
+  }
+}
