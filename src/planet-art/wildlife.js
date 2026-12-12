@@ -1,3 +1,5 @@
+import { getAnimalBehaviour } from './animal-behaviour.js'
+import { applyAnimalAction, paintActionEffects } from './animal-actions.js'
 import { extendedAnimalSprite } from './extended-animals.js'
 import { Buf, N, wrap, blit } from './engine.js'
 import * as original from './animals.js'
@@ -759,6 +761,10 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
               ? Math.floor(age * 7) % 4
               : phase)
 
+    const behaviour = getAnimalBehaviour(
+      a.name, a.id, age, wet, reduced
+    )
+
     const display = smallerAnimal(sprite)
 
     const waterline = radius - (wet ? 7 : 0)
@@ -773,14 +779,35 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       )
       : a.name === 'kangaroo' ? Math.abs(Math.sin(t * 4)) * 6 : phase
     const fall = reduced ? 0 : 105 * (1 - Math.min(1, age / 0.8) ** 2)
-    const r = waterline + height + fall
-    const x = cx + r * Math.sin(f), y = cy - r * Math.cos(f)
+    const action = applyAnimalAction(
+      display,
+      behaviour,
+      wet ? Math.max(0, -height) : 0
+    )
+
+    const r = waterline + height + fall + action.lift
+    const x = cx + r * Math.sin(f) + action.horizontal
+    const y = cy - r * Math.cos(f)
     const nearCoast = zone === 'water' && age >= 0.8 && (route.degrees < 192 || route.degrees > 258)
     const target = nearCoast ? { set(px, py, colour) {
       const world = ((Math.atan2(px + 0.5 - cx, cy - py - 0.5) + camera) * 180 / Math.PI + 360) % 360
       if (world >= 180 && world < 270) B.set(px, py, colour)
     } } : B
-    blit(target, display, x, y, f, { flip: route.dir < 0 })
+    blit(target, action.sprite, x, y, f + action.rotation, {
+      flip: (route.dir < 0) !== action.flip
+    })
+
+    paintActionEffects(
+      B,
+      behaviour,
+      x,
+      y,
+      route.dir,
+      {
+        wet,
+        surfaceY: cy - waterline * Math.cos(f)
+      }
+    )
 
     if (!reduced && !insect && zone !== 'sky') {
       const contact = 0.8 * Math.sqrt(Math.max(0, 1 + height / 105))
