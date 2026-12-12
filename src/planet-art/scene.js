@@ -1,3 +1,6 @@
+import { paintExcavationPit } from './excavation-terrain.js'
+import { paintExcavationCharacter, paintExcavationSand } from './excavation-character.js'
+import { dinosaurFossil } from './dinosaur-fossil.js'
 import { paintBoatJump } from './boat-jump.js'
 import { paintBoatCabin } from './boat-cabin.js'
 import { paintBoardingCharacter } from './boarding-character.js'
@@ -103,6 +106,20 @@ function glow(B, srcs) {
 function frame(p, opt) {
   opt = opt || {}; opt0 = { p }
   const B = new Buf(W, H); sky(B); planet(B, p, opt)
+
+ // Excavate before rendering the fossil and scenery.
+ if (opt.fossilActive &&
+     (opt.fossilExcavation || 0) > 0) {
+
+   paintExcavationPit(
+     B,
+     CX,
+     CY,
+     R,
+     opt.fossilExcavation
+   )
+ }
+
   const lights = []
   const P = (o, d, op) => place(B, o, d, op)
   // alps (zone 1: 90..180)
@@ -131,7 +148,13 @@ function frame(p, opt) {
   if (ff) lights.push({ x: ff.x, y: ff.y - 8, r: 78, k: 1.05 })
   P(O.tent(), 50); P(O.sign(), 58); P(O.building(26, 62, 9), 67); P(O.building(20, 36, 12), 75); P(O.building(30, 48, 15), 83)
   // desert (zone 3: 270..360)
-  P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(O.tent(), 326); P(O.acacia(34, 9), 337); P(O.cactus(20), 347); P(O.tent(), 354)
+  P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(
+    dinosaurFossil(opt.fossilExcavation || 0,
+      opt.reduced
+        ? 0
+        : Math.floor((opt.now || 0) / 180)
+    ),
+    326, { sink: 32 }); P(O.acacia(34, 9), 308); P(O.cactus(20), 347); P(O.tent(), 354)
    
   // ocean (zone 2: 180..270)
    const vessel = expeditionBoat(
@@ -231,7 +254,8 @@ function frame(p, opt) {
       !opt.mountainActive
       && !opt.boatBoarding
       && !opt.boatOnDeck
-      && !opt.boatJumping) blit(
+      && !opt.boatJumping
+      && !opt.fossilActive) blit(
     B,
     person,
     CX,
@@ -249,6 +273,31 @@ function frame(p, opt) {
       1 - (opt.mountainProgress || 0),
       CX,
       CY - R
+    )
+  }
+
+  if (opt.fossilActive) {
+    const progress = opt.fossilProgress || 0
+
+    const tool = opt.fossilState === 'digging'
+      ? 'shovel'
+      : 'brush'
+
+    const phase = opt.reduced
+      ? 0
+      : Math.floor(progress * 30)
+
+    if (
+      !opt.reduced &&
+      ['digging', 'brushing'].includes(opt.fossilState)
+    ) {
+      paintExcavationSand(
+        B, tool, progress, CX + 12, wy
+      )
+    }
+
+    paintExcavationCharacter(
+      B, tool, phase, CX, wy
     )
   }
 
