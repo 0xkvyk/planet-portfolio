@@ -41,7 +41,39 @@ let characterMoving = false
 let characterDistance = 0
 let lastCharacterMovement = 0
 const welcomeKey = 'planet:welcomed:v2'
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+// Allow visitors to choose how the interactive world is animated.
+type MotionPreference = 'full' | 'system' | 'reduced'
+
+const motionKey = 'planet:motion-preference:v1'
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+function loadMotionPreference(): MotionPreference {
+  try {
+    const saved = localStorage.getItem(motionKey)
+
+    if (
+      saved === 'full' ||
+      saved === 'system' ||
+      saved === 'reduced'
+    ) {
+      return saved
+    }
+  } catch {
+    // The portfolio remains usable when storage is unavailable.
+  }
+
+  return 'full'
+}
+
+let motionPreference = loadMotionPreference()
+
+function prefersReducedMotion(): boolean {
+  return motionPreference === 'reduced' ||
+    (motionPreference === 'system' && systemMotion.matches)
+}
+
+let reduced = prefersReducedMotion()
+
 const form = document.querySelector<HTMLFormElement>('#animal-form')!
 const status = document.querySelector<HTMLParagraphElement>('#animal-status')!
 const list = document.querySelector<HTMLDataListElement>('#animal-list')!
@@ -344,7 +376,7 @@ function renderPlanetFrame() {
     residents: residentTransitions.getRenderableResidents(
       residents,
       Date.now(),
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      reduced
     ),
     now: Date.now(),
     reduced,
@@ -2887,3 +2919,60 @@ retryContributionButton.addEventListener('click', () => {
 
   void prepareContributionVerification()
 })
+
+
+// Visitor-controlled animation preferences.
+
+const motionControl = document.createElement('div')
+motionControl.className = 'motion-preference-control'
+
+const motionLabel = document.createElement('label')
+motionLabel.htmlFor = 'planet-motion-preference'
+motionLabel.textContent = 'Animation'
+
+const motionSelect = document.createElement('select')
+motionSelect.id = 'planet-motion-preference'
+
+const motionOptions: [MotionPreference, string][] = [
+  ['full', 'Full experience'],
+  ['system', 'System default'],
+  ['reduced', 'Reduced motion']
+]
+
+for (const [value, label] of motionOptions) {
+  const option = document.createElement('option')
+  option.value = value
+  option.textContent = label
+  motionSelect.append(option)
+}
+
+motionSelect.value = motionPreference
+
+motionSelect.addEventListener('change', () => {
+  const value = motionSelect.value
+
+  if (
+    value !== 'full' &&
+    value !== 'system' &&
+    value !== 'reduced'
+  ) return
+
+  motionPreference = value
+  reduced = prefersReducedMotion()
+
+  try {
+    localStorage.setItem(motionKey, motionPreference)
+  } catch {
+    // Continue with the current session preference.
+  }
+
+  draw()
+})
+
+systemMotion.addEventListener('change', () => {
+  reduced = prefersReducedMotion()
+  draw()
+})
+
+motionControl.append(motionLabel, motionSelect)
+document.body.append(motionControl)

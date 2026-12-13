@@ -1669,3 +1669,37 @@ body.exploring-underground #destination-cards button[data-angle] {
   font-size: 11px;
   margin-bottom: 0;
 }
+
+/* Visitor animation preference */
+
+.motion-preference-control {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #354254;
+  border-radius: 8px;
+  background: rgba(16, 23, 34, 0.95);
+  color: #adb9ca;
+  font-size: 11px;
+}
+
+.motion-preference-control select {
+  background: #192331;
+  color: #dfb477;
+  border: 1px solid #435268;
+  border-radius: 5px;
+  padding: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.motion-preference-control select:focus-visible {
+  outline: 2px solid #dfb477;
+  outline-offset: 3px;
+}
