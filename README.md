@@ -64,35 +64,36 @@ programmatically using a custom pixel-art rendering engine.
 
 ## Table of Contents
 
-- [Gameplay Gallery](#gameplay-gallery)
-- [Visual Architecture](#visual-architecture)
-- [1. Project Overview](#1-project-overview)
-- [2. Features](#2-features)
-- [3. Controls](#3-controls)
-- [4. Modern City](#4-modern-city)
-- [5. Mountain Expedition](#5-mountain-expedition)
-- [6. Ocean Expedition](#6-ocean-expedition)
-- [7. Desert and Underground Exploration](#7-desert-and-underground-exploration)
-- [8. Wildlife System](#8-wildlife-system)
-- [Interactive Wildlife Field Guide](#interactive-wildlife-field-guide)
-- [9. Character Animation System](#9-character-animation-system)
-- [10. Custom Pixel-Art Rendering Engine](#10-custom-pixel-art-rendering-engine)
-- [11. Camera System](#11-camera-system)
-- [12. Environmental Effects](#12-environmental-effects)
-- [13. Interaction Architecture](#13-interaction-architecture)
-- [Intelligent Destination Navigation](#intelligent-destination-navigation)
-- [Visitor Interface and Navigation](#visitor-interface-and-navigation)
-- [14. Content Management](#14-content-management)
-- [15. Technology Stack](#15-technology-stack)
-- [16. Project Structure](#16-project-structure)
-- [17. Installation and Development](#17-installation-and-development)
-- [18. Automated Testing](#18-automated-testing)
-- [19. Engineering Challenges and Solutions](#19-engineering-challenges-and-solutions)
-- [20. Design Principles](#20-design-principles)
-- [21. Development Status](#21-development-status)
-- [22. Future Improvements](#22-future-improvements)
-- [Production Hosting and CI/CD](#production-hosting-and-cicd)
-- [Author](#author)
+- #gameplay-gallery
+- #visual-architecture
+- #1-project-overview
+- #2-features
+- #3-controls
+- #4-modern-city
+- #5-mountain-expedition
+- #6-ocean-expedition
+- #7-desert-and-underground-exploration
+- #8-wildlife-system
+- #interactive-wildlife-field-guide
+- #9-character-animation-system
+- #10-custom-pixel-art-rendering-engine
+- #11-camera-system
+- #12-environmental-effects
+- #13-interaction-architecture
+- #intelligent-destination-navigation
+- #visitor-interface-and-navigation
+- #14-content-management
+- #15-technology-stack
+- #16-project-structure
+- #17-installation-and-development
+- #18-automated-testing
+- #19-engineering-challenges-and-solutions
+- #20-design-principles
+- #21-development-status
+- #22-future-improvements
+- #production-hosting-and-cicd
+- #shared-wildlife-ecosystem
+- #author
 
 ---
 
@@ -1242,7 +1243,7 @@ than a conventional static animal selector.
 - View individual signature behaviours.
 - Trigger signature actions on demand.
 - View the number of existing residents.
-- Add and remove individual residents.
+- Contribute one animal per visitor identity.
 - Maintain a maximum population of 50.
 - Preserve resident information across browser sessions.
 
@@ -2264,8 +2265,8 @@ The collection implementation supports:
 - Filtering by habitat.
 - Displaying configured signature actions.
 - Viewing the resident population.
-- Adding individual residents.
-- Removing individual residents.
+- Submitting one wildlife contribution per visitor identity.
+- Automatic FIFO resident replacement.
 - Maintaining a maximum population of 50.
 
 Animal names and habitats are obtained from the existing
@@ -2276,27 +2277,25 @@ animal behaviour configuration.
 
 ### Resident Persistence
 
-The existing resident storage model includes:
+The shared wildlife population is stored in Supabase
+PostgreSQL rather than browser local storage.
 
-- Animal name.
-- Numeric resident identifier.
-- World angle.
-- Creation timestamp.
+Resident records contain an identifier, animal name,
+world angle and creation timestamp.
 
-Resident information is stored using the existing
-planet:residents:v2 local storage key.
+The database assigns appropriate habitat coordinates.
+The frontend converts the database timestamp into
+milliseconds for the existing pixel-art renderer.
 
-The collection controller uses the existing arrivalAngle()
-function to determine an appropriate spawn location.
+All visitors retrieve the same authoritative population.
 
-Adding a resident does not require moving the explorer to
-the animal's habitat.
+The maximum active population is 20 animals, with
+automatic FIFO replacement and permanent contribution
+history.
 
-Resident management is local to the visitor's browser.
-It does not represent a shared online multiplayer population.
-
-Animated catalogue previews and interactive signature-action
-demonstrations are implemented.
+Browser local storage is used for preferences and
+authentication session persistence, not as the
+authoritative wildlife population.
 
 ### Contextual Landmark Prompts
 
@@ -2756,8 +2755,7 @@ https://0xkvyk.github.io/planet-portfolio/
 
 The application is hosted through GitHub Pages.
 
-The current implementation is a static frontend application
-and does not require a dedicated application server or database.
+The frontend is hosted statically on GitHub Pages and uses Supabase as its managed backend and PostgreSQL database.
 
 ### Production Asset Configuration
 
@@ -2865,6 +2863,453 @@ The following work remains deferred or pending:
 - Formal release preparation.
 
 <!-- DEPLOYMENT-DOCS-END -->
+
+---
+
+<!-- SHARED-ECOSYSTEM-START -->
+
+## Shared Wildlife Ecosystem
+
+> **Leave a little life behind.**
+>
+> Choose one creature to become part of this shared world.
+
+Planet Portfolio is a persistent, interactive world shaped
+by its visitors. Every successful wildlife contribution
+becomes part of a globally shared ecosystem.
+
+Unlike the original browser-local implementation, the
+current architecture maintains a single authoritative
+population in PostgreSQL.
+
+### Ecosystem Rules
+
+| Requirement | Implementation |
+|---|---|
+| Shared planets | One global planet |
+| Maximum active residents | 20 |
+| Discoverable animal types | 27 |
+| Contribution allowance | One per anonymous visitor identity |
+| Population replacement | First In, First Out |
+| Historical contributions | Retained |
+| Duplicate species | Permitted |
+| Ordinary visitor removal | Prohibited |
+| Population persistence | PostgreSQL |
+| Synchronization | Supabase Realtime |
+| Bot protection | Cloudflare Turnstile |
+
+### Visitor Experience
+
+Visitors can explore the planet, browse the wildlife
+collection and preview individual animal behaviours
+without creating an account.
+
+When a visitor chooses to contribute, the application
+presents a confirmation panel explaining the one-time
+contribution rule and rolling population limit.
+
+New contributors complete security verification before
+establishing an anonymous authenticated identity.
+
+After a successful contribution:
+
+> **Your snow leopard has joined the planet.**
+>
+> Every visitor can now discover it.
+
+Returning contributors receive:
+
+> **You've already left a little life behind.**
+>
+> Thank you for being part of this world.
+
+The original contribution remains recorded even after
+the animal leaves the active population.
+
+### System Architecture
+
+```mermaid
+flowchart TD
+    A["Visitor"] --> B["GitHub Pages frontend"]
+    B --> C["Interactive pixel art renderer"]
+    B --> D["Wildlife field guide"]
+    D --> E["Contribution confirmation"]
+    E --> F["Cloudflare Turnstile"]
+    F --> G["Supabase Anonymous Authentication"]
+    G --> H["Protected PostgreSQL function"]
+    H --> I["Contribution history"]
+    H --> J["Global population: maximum 20"]
+    J --> K["Supabase Realtime"]
+    K --> B
+    J --> L["Global ecosystem statistics"]
+    L --> B
+```
+
+### Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | TypeScript and Vite |
+| Rendering | Custom Canvas pixel-art engine |
+| Hosting | GitHub Pages |
+| Backend | Supabase |
+| Database | PostgreSQL |
+| Authentication | Supabase Anonymous Authentication |
+| Bot protection | Cloudflare Turnstile |
+| Synchronization | Supabase Realtime |
+| Automated testing | Node.js test runner |
+| CI/CD | GitHub Actions |
+| Database version control | SQL baseline migrations |
+
+### Database Architecture
+
+Three tables separate supported animal types,
+active residents and permanent contribution history.
+
+```mermaid
+erDiagram
+    ANIMAL_CATALOGUE ||--o{ VISITOR_CONTRIBUTIONS : supports
+    ANIMAL_CATALOGUE ||--o{ PLANET_RESIDENTS : defines
+    VISITOR_CONTRIBUTIONS ||--o| PLANET_RESIDENTS : creates
+
+    ANIMAL_CATALOGUE {
+        text name PK
+        text habitat
+    }
+
+    VISITOR_CONTRIBUTIONS {
+        uuid visitor_id PK
+        bigint contribution_id UK
+        text animal_name FK
+        timestamptz contributed_at
+    }
+
+    PLANET_RESIDENTS {
+        bigint id PK
+        bigint contribution_id FK
+        text name FK
+        double angle
+        timestamptz born
+        smallint population_slot UK
+    }
+```
+
+#### Animal Catalogue
+
+Contains the 27 supported animal types and their
+associated habitat categories.
+
+#### Visitor Contributions
+
+Maintains the permanent contribution history.
+
+The visitor identity is the primary key, preventing
+the same identity from creating multiple contributions.
+
+#### Planet Residents
+
+Contains the current active global population.
+
+Population slots are unique and restricted to integers
+between 1 and 20.
+
+This provides database-level enforcement of the
+maximum population.
+
+### Transactional Contribution Processing
+
+The protected contribute_animal function:
+
+1. Retrieves the authenticated visitor identity.
+2. Validates the requested animal.
+3. Validates the requested arrival angle.
+4. Acquires a transaction-level advisory lock.
+5. Checks historical contribution eligibility.
+6. Records the new contribution.
+7. Determines current population capacity.
+8. Replaces the oldest resident if necessary.
+9. Inserts the new active resident.
+10. Applies server-side habitat enforcement.
+11. Returns the resulting population statistics.
+
+All population-changing operations occur within
+a database transaction.
+
+A failed transaction does not permanently remove
+an existing resident.
+
+```mermaid
+flowchart TD
+    A["Contribution request"] --> B["Validate identity and animal"]
+    B --> C["Acquire transaction lock"]
+    C --> D{"Previously contributed?"}
+    D -->|Yes| E["Reject duplicate contribution"]
+    D -->|No| F["Record contribution history"]
+    F --> G{"Population at capacity?"}
+    G -->|Yes| H["Remove oldest resident"]
+    G -->|No| I["Find available slot"]
+    H --> J["Reuse population slot"]
+    I --> K["Insert new resident"]
+    J --> K
+    K --> L["Enforce habitat coordinates"]
+    L --> M["Commit transaction"]
+    M --> N["Return contribution result"]
+    N --> O["Synchronize connected visitors"]
+```
+
+### Rolling Population Strategy
+
+The planet retains up to 20 active animals.
+
+| Contribution | Active population | Historical contributions |
+|---|---:|---:|
+| Visitor 1 | 1 | 1 |
+| Visitor 19 | 19 | 19 |
+| Visitor 20 | 20 | 20 |
+| Visitor 21 | 20 | 21 |
+| Visitor 22 | 20 | 22 |
+
+At capacity, the oldest active contribution is replaced.
+
+The original contribution history is retained, ensuring
+that visitors cannot contribute again simply because
+their original animal has departed.
+
+### Server-Side Habitat Enforcement
+
+The database assigns arrival coordinates consistent
+with the existing planetary rendering engine.
+
+| Habitat | Arrival angle |
+|---|---:|
+| City | 38 degrees |
+| Mountains | 145 degrees |
+| Desert | 313 degrees |
+| Ocean | 219 degrees |
+| Coastline | 180 degrees |
+| Sky | Valid requested angle |
+| Bees and butterflies | 57 degrees |
+
+A database trigger applies these rules before resident
+insertions and relevant updates.
+
+### Anonymous Visitor Authentication
+
+Authentication is initiated only when needed for
+a wildlife contribution.
+
+The application restores an existing anonymous session
+where available and checks the contribution history
+through a protected database function.
+
+Anonymous authentication does not guarantee one
+contribution per human across different devices,
+browsers or cleared browser storage.
+
+The enforced restriction is one contribution per
+persistent authenticated visitor identity.
+
+### Cloudflare Turnstile
+
+Turnstile reduces automated anonymous identity creation.
+
+The frontend loads the verification widget on demand.
+
+The verification token is submitted to Supabase when
+establishing an anonymous identity.
+
+The contribution interface handles:
+
+- Verification failures.
+- Expired verification tokens.
+- Verification retries.
+- Temporary connectivity failures.
+- Duplicate contribution responses.
+- Uncertain submission outcomes.
+- Repeated submission clicks.
+
+The application displays a successful contribution
+message only after receiving confirmation from
+the backend.
+
+### Database Security
+
+| Security control | Responsibility |
+|---|---|
+| Row Level Security | Restrict table access |
+| Table permissions | Prevent direct visitor modifications |
+| Function permissions | Restrict contribution requests |
+| Unique visitor identity | Prevent repeated contributions |
+| Population slot constraint | Enforce maximum 20 residents |
+| Advisory transaction lock | Serialize contribution operations |
+| Animal catalogue validation | Reject unsupported animals |
+| Habitat trigger | Enforce arrival coordinates |
+| Empty function search path | Reduce object resolution risks |
+| Cloudflare Turnstile | Reduce automated registration abuse |
+
+Public visitors can retrieve the animal catalogue,
+active population and aggregate statistics.
+
+Private contribution history is not publicly readable.
+
+Ordinary visitors cannot directly insert, update,
+delete or truncate resident records.
+
+### Global Synchronization
+
+The frontend retrieves the authoritative resident
+population from PostgreSQL.
+
+Supabase Realtime notifications trigger additional
+population retrieval rather than directly modifying
+local resident records.
+
+The synchronization service includes:
+
+- Initial population retrieval.
+- Realtime population change notifications.
+- Serialized refresh operations.
+- Queued refreshes when updates overlap.
+- A 30-second fallback refresh interval.
+- Refreshing when the browser tab becomes visible.
+- Retention of the last successful population during
+  temporary connection failures.
+
+Independent browser-local wildlife populations are
+no longer used.
+
+### Natural Arrival and Departure Animations
+
+The population transition controller compares successive
+authoritative population snapshots.
+
+New residents receive temporary visual arrival timestamps.
+
+Removed residents enter a bounded visual departure
+collection without remaining active database residents.
+
+| Habitat | Departure effect | Duration |
+|---|---|---:|
+| City | Movement and pixel dissolution | 3 seconds |
+| Mountains | Movement and pixel dissolution | 3 seconds |
+| Desert | Movement and pixel dissolution | 3 seconds |
+| Coastline | Movement and pixel dissolution | 3 seconds |
+| Ocean | Underwater descent and dissolution | 4 seconds |
+| Sky | Upward flight and dissolution | 4 seconds |
+
+The renderer uses ordered Bayer dithering to preserve
+the indexed-colour pixel-art aesthetic.
+
+The database creation timestamp remains unchanged.
+
+Temporary visual effects do not influence population
+capacity, historical contribution records or eligibility.
+
+Reduced-motion preferences suppress elaborate transitions.
+
+### Global Ecosystem Statistics
+
+The Wildlife interface displays:
+
+- Active residents out of 20.
+- Lifetime contributions.
+- Currently represented species.
+- All 27 discoverable animal types.
+- Latest arrival.
+- Population synchronization status.
+
+Statistics are supplied by the protected database
+statistics function.
+
+Lifetime contributions continue increasing after
+the active population reaches capacity.
+
+### Backend Integration Modules
+
+| File | Responsibility |
+|---|---|
+| src/services/supabase.ts | Supabase client configuration |
+| src/services/planet-residents.ts | Population and statistics retrieval |
+| src/services/planet-sync.ts | Shared population synchronization |
+| src/services/visitor-identity.ts | Anonymous authentication and eligibility |
+| src/services/turnstile.ts | Security verification lifecycle |
+| src/services/planet-contributions.ts | Protected contribution requests |
+| src/planet-art/resident-transitions.js | Arrival and departure tracking |
+| src/planet-art/resident-transitions.d.ts | Transition type declarations |
+| src/planet-art/wildlife.js | Resident artwork and transition rendering |
+
+### Database Migrations
+
+The database implementation is preserved in
+the supabase/migrations directory.
+
+| Migration | Purpose |
+|---|---|
+| 001_wildlife_schema.sql | Tables and constraints |
+| 002_contribution_functions.sql | Contribution functions |
+| 003_database_security.sql | RLS and permissions |
+| 004_realtime_population.sql | Population publication |
+| 005_habitat_enforcement.sql | Server-side arrival placement |
+
+See supabase/README.md
+for configuration and migration details.
+
+These are baseline migrations for a new database.
+They must not be reapplied blindly to the existing
+production database.
+
+### Environment Configuration
+
+The frontend requires three public configuration values:
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_TURNSTILE_SITE_KEY=
+```
+
+Local configuration belongs in .env.local.
+
+Privileged Supabase keys, database passwords and
+Turnstile secret keys must remain outside the frontend
+and version control.
+
+### Recorded Verification
+
+| Verification | Result |
+|---|---|
+| Habitat configuration | 31/31 checks passed |
+| Database security audit | 15/15 checks passed |
+| Sequential population limit | Tested |
+| Sequential FIFO replacement | Tested |
+| Duplicate contribution rejection | Tested |
+| Historical contribution preservation | Tested |
+| Concurrent advisory locking | Verified |
+| Concurrent rollback contribution test | Verified |
+| Turnstile browser verification | Verified |
+| Anonymous visitor authentication | Verified |
+| First permanent contribution | Verified |
+| Returning contributor recognition | User verified |
+| Independent browser population retrieval | User verified |
+| Persistence after browser refresh | User verified |
+
+Fresh database migration replay and concurrent
+committed contributions at full capacity remain
+outstanding verification activities.
+
+### Development Status
+
+The shared wildlife implementation has been developed
+on the feature/shared-wildlife branch.
+
+Production deployment requires the GitHub Actions
+environment configuration and final deployment checks.
+
+Mobile refinement, professional portfolio content,
+performance optimization and formal versioned release
+remain separate development milestones.
+
+<!-- SHARED-ECOSYSTEM-END -->
 
 ---
 
