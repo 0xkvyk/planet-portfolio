@@ -89,7 +89,7 @@ export async function createTurnstileChallenge(
   onError: (message: string) => void
 ) {
   const sitekey =
-    import.meta.env.VITE_TURNSTILE_SITE_KEY
+    import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
 
   if (!sitekey) {
     throw new Error(
