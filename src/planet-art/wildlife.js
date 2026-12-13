@@ -841,3 +841,74 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     }
   }
 }
+
+
+// Expose the existing animal artwork for the wildlife catalogue.
+// Preview rendering does not create or modify planet residents.
+export function animalPreviewSprite(
+  name,
+  seconds = 0,
+  reduced = false,
+  swimming = false
+) {
+  const row = names.get(name)
+
+  if (!row) return null
+
+  const zone = row[1]
+
+  const t = reduced
+    ? 0
+    : Math.max(0, seconds)
+
+  const coastal = [
+    'otter',
+    'penguin',
+    'sea turtle'
+  ].includes(name)
+
+  const wet =
+    zone === 'water' ||
+    (zone === 'shore' && swimming)
+
+  const phase = Math.floor(t * 5) % 2
+
+  const animationPhase = Math.floor(
+    t * (wet ? 7 : 4)
+  )
+
+  const extendedNames = [
+    'fennec fox',
+    'armadillo',
+    'alpine ibex',
+    'snow leopard',
+    'pigeon',
+    'phoenix'
+  ]
+
+  const extendedFrame = Math.floor(
+    t * (zone === 'sky' ? 8 : 5)
+  ) % (name === 'armadillo' ? 12 : 4)
+
+  if (name === 'octopus') {
+    return animatedOctopus(animationPhase % 8)
+  }
+
+  if (coastal) {
+    return wet
+      ? coastalSwimmingSprite(name, animationPhase)
+      : coastalWalkingSprite(name, animationPhase)
+  }
+
+  if (extendedNames.includes(name)) {
+    return art(name, zone, extendedFrame)
+  }
+
+  return art(
+    name,
+    zone,
+    name === 'dragon'
+      ? Math.floor(t * 7) % 4
+      : phase
+  )
+}

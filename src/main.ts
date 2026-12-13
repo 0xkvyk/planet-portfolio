@@ -1,3 +1,4 @@
+import { createAnimalPreview, startWildlifePreviews, stopWildlifePreviews, previewSignatureAction } from './wildlife-preview'
 import { animalBehaviours } from './planet-art/animal-behaviour.js'
 import { navigationStep } from './navigation.js'
 import { performanceMonitor } from './performance-monitor'
@@ -2196,8 +2197,28 @@ function renderWildlifeCollection() {
       addWildlife(name)
     })
 
+    const preview = createAnimalPreview(
+      name,
+      habitat === 'water' || habitat === 'shore'
+    )
+
+    const previewAction = document.createElement('button')
+    previewAction.type = 'button'
+    previewAction.className = 'wildlife-preview-action'
+    previewAction.textContent = 'Preview behaviour'
+
+    previewAction.addEventListener('click', () => {
+      previewSignatureAction(preview)
+    })
+
     card.append(
-      tag, heading, behaviour, population, add
+      preview,
+      tag,
+      heading,
+      behaviour,
+      population,
+      previewAction,
+      add
     )
 
     wildlifeCatalogue.append(card)
@@ -2260,6 +2281,7 @@ function openWildlifeCollection() {
 
   renderWildlifeCollection()
   wildlifeDialog.showModal()
+  startWildlifePreviews()
 }
 
 discoverTab.addEventListener('click', () => {
@@ -2284,6 +2306,7 @@ document.querySelector('#close-wildlife')!
   })
 
 wildlifeDialog.addEventListener('close', () => {
+  stopWildlifePreviews()
   openAnimal.focus()
   draw()
 })

@@ -1442,3 +1442,57 @@ body.exploring-underground #destination-cards button[data-angle] {
     animation: none;
   }
 }
+
+/* Animated wildlife catalogue previews */
+
+.wildlife-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 112 / 72;
+  margin: 0 0 14px;
+  box-sizing: border-box;
+
+  background: radial-gradient(
+    ellipse at center,
+    #202c3b 0%,
+    #101722 80%
+  );
+
+  border: 1px solid #344050;
+  border-radius: 6px;
+  image-rendering: pixelated;
+}
+
+.wildlife-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.wildlife-card h3 {
+  color: #e5eaf2;
+}
+
+.wildlife-card .wildlife-count {
+  margin-top: auto;
+}
+
+.wildlife-card button {
+  margin-top: 10px;
+}
+
+/* Individual wildlife behaviour demonstrations */
+
+#wildlife-dialog .wildlife-preview-action {
+  color: #dfb477;
+  border-color: rgba(223, 180, 119, .4);
+}
+
+#wildlife-dialog .wildlife-preview-action:hover {
+  background: rgba(223, 180, 119, .08);
+}
+
+.wildlife-card .wildlife-preview {
+  margin-bottom: 14px;
+}
