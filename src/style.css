@@ -1703,3 +1703,35 @@ body.exploring-underground #destination-cards button[data-angle] {
   outline: 2px solid #dfb477;
   outline-offset: 3px;
 }
+
+
+/* Persistent portfolio navigation */
+
+.portfolio-travel {
+  display: none !important;
+}
+
+#destination-cards {
+  position: fixed;
+  z-index: 50;
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}
+
+#destination-cards button {
+  pointer-events: auto !important;
+}
+
+#destination-cards button:not(:disabled) {
+  opacity: 1;
+  cursor: pointer;
+}
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+)[open] {
+  z-index: 40;
+}

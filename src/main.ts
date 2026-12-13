@@ -649,12 +649,6 @@ interface QueuedDestination {
 let queuedDestination: QueuedDestination | null = null
 let departureRunning = false
 
-const destinationLabels = {
-  '45': 'About',
-  '138': 'Certifications',
-  '226': 'Projects',
-  '318': 'Blog'
-}
 
 function destinationTargets(): Record<string, number> {
   return {
@@ -1085,7 +1079,7 @@ async function enterHouse() {
   })
 
   houseState = 'inside'
-  aboutDialog.showModal()
+  aboutDialog.show()
 }
 
 function characterEntryStep(progress: number) {
@@ -1258,7 +1252,7 @@ async function climbMountain() {
     )
   }
 
-  certDialog.showModal()
+  certDialog.show()
 }
 
 async function descendMountain() {
@@ -1555,7 +1549,7 @@ async function enterBoatCabin() {
   boatCabinState = 'inside'
   draw()
 
-  projectsDialog.showModal()
+  projectsDialog.show()
 }
 
 async function leaveBoatCabin() {
@@ -1938,7 +1932,7 @@ for (const article of articles) {
 function openArticlesJournal(): Promise<void> {
   return new Promise(resolve => {
     resolveJournalExit = resolve
-    articlesDialog.showModal()
+    articlesDialog.show()
   })
 }
 
@@ -1986,53 +1980,9 @@ articlesDialog.addEventListener('keydown', event => {
 performanceMonitor.initialize(canvas)
 
 
-function installDialogNavigation() {
-  const dialogs = [
-    { dialog: aboutDialog, current: '45' },
-    { dialog: certDialog, current: '138' },
-    { dialog: projectsDialog, current: '226' },
-    { dialog: articlesDialog, current: '318' }
-  ]
 
-  for (const { dialog, current } of dialogs) {
-    if (dialog.querySelector('.portfolio-travel')) continue
 
-    const nav = document.createElement('nav')
 
-    nav.className = 'portfolio-travel'
-    nav.setAttribute('aria-label', 'Portfolio destinations')
-
-    const label = document.createElement('p')
-    label.textContent = 'Explore another destination'
-    nav.append(label)
-
-    const buttons = document.createElement('div')
-    buttons.className = 'portfolio-travel-buttons'
-
-    for (const [key, title] of Object.entries(destinationLabels)) {
-      const button = document.createElement('button')
-
-      button.type = 'button'
-      button.textContent = title
-
-      if (key === current) {
-        button.disabled = true
-        button.setAttribute('aria-current', 'location')
-      } else {
-        button.addEventListener('click', () => {
-          requestDestination(key)
-        })
-      }
-
-      buttons.append(button)
-    }
-
-    nav.append(buttons)
-    dialog.append(nav)
-  }
-}
-
-installDialogNavigation()
 
 // Cancel an onward journey without interrupting
 // the departure animation already in progress.
