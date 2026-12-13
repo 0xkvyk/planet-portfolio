@@ -152,3 +152,92 @@ test('temporary departure effects have a bounded collection', () => {
 
   assert.ok(state.getDepartures(1100).length <= 20)
 })
+
+test('existing residents do not replay historical arrivals', () => {
+  const state = createResidentTransitions(catalogue)
+  const residents = [resident(1)]
+
+  state.update(residents, 1000)
+
+  const rendered =
+    state.getRenderableResidents(residents, 1000)
+
+  assert.equal(rendered[0].arrivingAt, null)
+})
+
+test('newly synchronized residents receive an arrival timestamp', () => {
+  const state = createResidentTransitions(catalogue)
+
+  state.update([], 1000)
+
+  const residents = [resident(1)]
+
+  state.update(residents, 5000)
+
+  const rendered =
+    state.getRenderableResidents(residents, 5000)
+
+  assert.equal(rendered[0].arrivingAt, 5000)
+  assert.equal(rendered[0].born, 1000)
+})
+
+test('repeated synchronization does not restart arrivals', () => {
+  const state = createResidentTransitions(catalogue)
+  const residents = [resident(1)]
+
+  state.update([], 1000)
+  state.update(residents, 2000)
+  state.update(residents, 2200)
+
+  const rendered =
+    state.getRenderableResidents(residents, 2300)
+
+  assert.equal(rendered[0].arrivingAt, 2000)
+})
+
+test('arrival timestamps expire after 800 milliseconds', () => {
+  const state = createResidentTransitions(catalogue)
+  const residents = [resident(1)]
+
+  state.update([], 1000)
+  state.update(residents, 2000)
+
+  assert.equal(
+    state.getRenderableResidents(residents, 2799)[0].arrivingAt,
+    2000
+  )
+
+  assert.equal(
+    state.getRenderableResidents(residents, 2800)[0].arrivingAt,
+    null
+  )
+})
+
+test('arrival metadata does not mutate authoritative residents', () => {
+  const state = createResidentTransitions(catalogue)
+  const residents = [resident(1)]
+
+  state.update([], 1000)
+  state.update(residents, 2000)
+  state.getRenderableResidents(residents, 2100)
+
+  assert.equal(residents[0].born, 1000)
+
+  assert.equal(
+    Object.hasOwn(residents[0], 'arrivingAt'),
+    false
+  )
+})
+
+test('reduced motion suppresses arrival animations', () => {
+  const state = createResidentTransitions(catalogue)
+  const residents = [resident(1)]
+
+  state.update([], 1000)
+  state.update(residents, 2000)
+
+  const rendered =
+    state.getRenderableResidents(residents, 2100, true)
+
+  assert.equal(rendered[0].arrivingAt, null)
+})

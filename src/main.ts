@@ -1,3 +1,4 @@
+import { createResidentTransitions } from './planet-art/resident-transitions.js'
 import type { PlanetStatistics } from './services/planet-residents'
 
 import { createTurnstileChallenge } from './services/turnstile'
@@ -48,6 +49,9 @@ const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
 const residents: Resident[] = []
+
+const residentTransitions =
+  createResidentTransitions(catalogue)
 
 
 
@@ -337,7 +341,11 @@ function renderPlanetFrame() {
   const pixels = frame(deg(angle), {
     t: angle / 24,
     swimHeadLeft,
-    residents,
+    residents: residentTransitions.getRenderableResidents(
+      residents,
+      Date.now(),
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ),
     now: Date.now(),
     reduced,
     characterMoving,
@@ -2434,6 +2442,11 @@ function initializeSharedPopulation() {
       snapshot => {
         const previous = JSON.stringify(residents)
         const incoming = JSON.stringify(snapshot.residents)
+
+        residentTransitions.update(
+          snapshot.residents,
+          Date.now()
+        )
 
         // Preserve the array reference used by the planet renderer.
         residents.splice(

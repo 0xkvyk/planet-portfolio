@@ -20,6 +20,18 @@ export function createResidentTransitions(
     now?: number
   ): Resident[]
 
+  getRenderableResidents(
+    residents: readonly Resident[],
+    now?: number,
+    reduced?: boolean
+  ): (
+    Resident & {
+      arrivingAt?: number | null
+      departingAt?: number
+      departureDuration?: number
+    }
+  )[]
+
   getDepartures(
     now?: number,
     reduced?: boolean

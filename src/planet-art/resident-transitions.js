@@ -12,6 +12,7 @@ export function createResidentTransitions(catalogue) {
   let initialized = false
   let previous = new Map()
   const departures = new Map()
+  const arrivalTimes = new Map()
 
   function update(residents, now = Date.now()) {
     const incoming = new Map(
@@ -23,6 +24,7 @@ export function createResidentTransitions(catalogue) {
     if (initialized) {
       for (const [id, resident] of previous) {
         if (!incoming.has(id)) {
+          arrivalTimes.delete(id)
           const habitat = habitats.get(resident.name)
 
           departures.set(id, {
@@ -36,6 +38,7 @@ export function createResidentTransitions(catalogue) {
       for (const [id, resident] of incoming) {
         if (!previous.has(id)) {
           arrivals.push(resident)
+          arrivalTimes.set(id, now)
         }
 
         // Prevent a resident from appearing twice.
@@ -58,6 +61,12 @@ export function createResidentTransitions(catalogue) {
   }
 
   function prune(now = Date.now()) {
+    for (const [id, started] of arrivalTimes) {
+      if (now - started >= 800) {
+        arrivalTimes.delete(id)
+      }
+    }
+
     for (const [id, resident] of departures) {
       if (
         now - resident.departingAt >=
@@ -79,8 +88,31 @@ export function createResidentTransitions(catalogue) {
     return Array.from(departures.values())
   }
 
+  function getRenderableResidents(
+    residents,
+    now = Date.now(),
+    reduced = false
+  ) {
+    prune(now)
+
+    if (reduced) {
+      arrivalTimes.clear()
+    }
+
+    const active = residents.map(resident => ({
+      ...resident,
+      arrivingAt: arrivalTimes.get(resident.id) ?? null
+    }))
+
+    return [
+      ...active,
+      ...getDepartures(now, reduced)
+    ]
+  }
+
   return {
     update,
+    getRenderableResidents,
     getDepartures
   }
 }
