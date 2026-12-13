@@ -1,3 +1,15 @@
+import { createResidentTransitions } from './planet-art/resident-transitions.js'
+import type { PlanetStatistics } from './services/planet-residents'
+
+import { createTurnstileChallenge } from './services/turnstile'
+import {
+  getVisitorSession,
+  ensureVisitorIdentity
+} from './services/visitor-identity'
+import { contributeAnimal } from './services/planet-contributions'
+import { arrivalAngle } from './planet-art/wildlife.js'
+import { getContributionStatus } from './services/visitor-identity'
+import { startPlanetSync } from './services/planet-sync'
 import { createAnimalPreview, startWildlifePreviews, stopWildlifePreviews, previewSignatureAction } from './wildlife-preview'
 import { animalBehaviours } from './planet-art/animal-behaviour.js'
 import { navigationStep } from './navigation.js'
@@ -9,7 +21,7 @@ import { projects } from './content/projects'
 import { certifications } from './content/certifications'
 import { about } from './content/about'
 import './style.css'
-import { catalogue, resolveAnimal, arrivalAngle, type Resident } from './planet-art/wildlife.js'
+import { catalogue, type Resident } from './planet-art/wildlife.js'
 import { frame, deg, W, H } from './planet-art/scene.js'
 import { PAL } from './planet-art/engine.js'
 
@@ -28,42 +40,19 @@ let swimHeadLeft = false
 let characterMoving = false
 let characterDistance = 0
 let lastCharacterMovement = 0
-const residentsKey = 'planet:residents:v2'
 const welcomeKey = 'planet:welcomed:v2'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const form = document.querySelector<HTMLFormElement>('#animal-form')!
-const input = document.querySelector<HTMLInputElement>('#animal-name')!
 const status = document.querySelector<HTMLParagraphElement>('#animal-status')!
 const list = document.querySelector<HTMLDataListElement>('#animal-list')!
 const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
-function loadResidents(): Resident[] {
-  try {
-    const data: unknown = JSON.parse(readLocal(residentsKey) ?? '[]')
-    if (!Array.isArray(data)) return []
+const residents: Resident[] = []
 
-    for (const resident of data) {
-      if (resident && resident.name === 'scarlet macaw') {
-        resident.name = 'pigeon'
-      }
-    }
+const residentTransitions =
+  createResidentTransitions(catalogue)
 
-
-    return data.filter((r): r is Resident =>
-      r &&
-      typeof r.name === 'string' &&
-      Number.isFinite(r.id) &&
-      Number.isFinite(r.angle) &&
-      Number.isFinite(r.born) &&
-      resolveAnimal(r.name)?.[0] === r.name
-    ).slice(-50)
-  } catch {
-    return []
-  }
-}
-
-const residents = loadResidents()
 
 
 let houseState = 'outside'
@@ -352,7 +341,11 @@ function renderPlanetFrame() {
   const pixels = frame(deg(angle), {
     t: angle / 24,
     swimHeadLeft,
-    residents,
+    residents: residentTransitions.getRenderableResidents(
+      residents,
+      Date.now(),
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ),
     now: Date.now(),
     reduced,
     characterMoving,
@@ -850,20 +843,12 @@ function closeAnimalPrompt() {
 }
 openAnimal.addEventListener('click', openWildlifeCollection)
 document.querySelector('#skip-animal')!.addEventListener('click', closeAnimalPrompt)
-form.addEventListener('submit', (event) => {
+
+form.addEventListener('submit', event => {
   event.preventDefault()
-  const row = resolveAnimal(input.value)
-  if (!row) { status.textContent = 'Choose a creature from the suggestions.'; return }
-  const id = (residents[residents.length - 1]?.id ?? 0) + 1
-  const target = arrivalAngle(row, angle)
-  residents.push({ name: row[0], id, angle: target, born: Date.now() })
-  if (residents.length > 50) residents.shift()
-  saveLocal(residentsKey, JSON.stringify(residents))
-  input.value = ''
-  closeAnimalPrompt()
-  status.textContent = `Your ${row[0]} joined the planet. ${residents.length} of 50 residents.`
-  draw()
+  status.textContent = 'Shared wildlife contributions are coming soon.'
 })
+
 window.setInterval(() => {
   if (houseState === 'outside' && performance.now() - lastCharacterMovement > 150) {
     characterMoving = false
@@ -875,7 +860,7 @@ window.setInterval(() => {
   }
 }, 125)
 
-status.textContent = `${residents.length} of 50 residents.`
+status.textContent = `${residents.length} of 20 residents.`
 
 
 // The content is deliberately independent of the rendering code.
@@ -2070,69 +2055,137 @@ function wildlifeTitle(name: string) {
 
 function refreshWildlifePopulation() {
   wildlifePopulation.textContent =
-    residents.length + ' of 50 residents'
+    residents.length + ' of 20 residents'
 
   wildlifeCapacity.value = residents.length
 
   status.textContent =
-    residents.length + ' of 50 residents.'
+    residents.length + ' of 20 residents.'
 }
 
-function persistWildlife() {
-  saveLocal(residentsKey, JSON.stringify(residents))
-  refreshWildlifePopulation()
-  draw()
-}
 
 function addWildlife(name: string) {
-  if (residents.length >= 50) {
-    wildlifeMessage.textContent =
-      'Your planet is full. Remove a resident to make room.'
-    return
-  }
+  if (contributionEligibility !== 'eligible') return
 
-  const row = resolveAnimal(name)
-
-  if (!row) return
-
-  // Preserve unique IDs after individual residents are removed.
-  const id = residents.reduce(
-    (highest, resident) => Math.max(highest, resident.id),
-    0
-  ) + 1
-
-  residents.push({
-    name: row[0],
-    id,
-    angle: arrivalAngle(row, angle),
-    born: Date.now()
-  })
-
-  persistWildlife()
-
-  wildlifeMessage.textContent =
-    wildlifeTitle(name) + ' joined your planet.'
-
-  renderWildlifeCollection()
+  openContributionConfirmation(name)
 }
 
-function removeWildlife(id: number) {
-  const index = residents.findIndex(
-    resident => resident.id === id
+
+// Contribution eligibility is determined by the shared backend.
+type ContributionEligibility =
+  | 'checking'
+  | 'eligible'
+  | 'contributed'
+  | 'unavailable'
+
+let contributionEligibility: ContributionEligibility = 'checking'
+let contributedAnimal: string | null = null
+let eligibilityRequest = 0
+
+async function refreshContributionEligibility() {
+  const request = ++eligibilityRequest
+
+  contributionEligibility = 'checking'
+
+  updateContributionEligibility()
+
+  try {
+    const result = await getContributionStatus()
+
+    if (request !== eligibilityRequest) return
+
+    contributionEligibility = result.has_contributed
+      ? 'contributed'
+      : 'eligible'
+
+    contributedAnimal = result.animal_name ?? null
+
+  } catch (error) {
+    if (request !== eligibilityRequest) return
+
+    contributionEligibility = 'unavailable'
+
+    console.error(
+      'Unable to check contribution eligibility:',
+      error
+    )
+  }
+
+  updateContributionEligibility()
+}
+
+function updateContributionEligibility() {
+  const description =
+    wildlifeDialog.querySelector<HTMLElement>(
+      '.wildlife-description'
+    )
+
+  if (!description) return
+
+  description.replaceChildren()
+
+  const heading = document.createElement('strong')
+  const detail = document.createElement('span')
+
+  if (contributionEligibility === 'contributed') {
+    heading.textContent =
+      "You've already left a little life behind."
+
+    detail.textContent =
+      'Thank you for being part of this world.'
+
+    if (contributedAnimal) {
+      detail.textContent +=
+        ' Your contribution: ' +
+        wildlifeTitle(contributedAnimal) + '.'
+    }
+
+  } else if (contributionEligibility === 'checking') {
+    heading.textContent =
+      'Connecting to our shared world...'
+
+    detail.textContent =
+      'Checking your contribution eligibility.'
+
+  } else if (contributionEligibility === 'unavailable') {
+    heading.textContent =
+      'The shared world is temporarily unavailable.'
+
+    detail.textContent =
+      'You can still explore wildlife and preview behaviours.'
+
+  } else {
+    heading.textContent =
+      'Leave a little life behind.'
+
+    detail.textContent =
+      'Choose one creature to become part of this shared world.'
+  }
+
+  description.append(
+    heading,
+    document.createElement('br'),
+    detail
   )
 
-  if (index < 0) return
+  wildlifeCatalogue
+    .querySelectorAll<HTMLButtonElement>(
+      '.wildlife-contribute'
+    )
+    .forEach(button => {
 
-  const resident = residents[index]!
+      // Submission remains disabled until Step 10.4.
+      button.disabled = contributionEligibility !== 'eligible'
 
-  residents.splice(index, 1)
-
-  persistWildlife()
-
-  wildlifeMessage.textContent =
-    wildlifeTitle(resident.name) + ' left your planet.'
-
-  renderWildlifeCollection()
+      button.textContent =
+        contributionEligibility === 'contributed'
+          ? 'Already contributed'
+          : contributionEligibility === 'checking'
+          ? 'Checking...'
+          : contributionEligibility === 'unavailable'
+          ? 'Temporarily unavailable'
+          : 'Welcome this creature'
+    })
 }
 
 function renderWildlifeCollection() {
@@ -2181,12 +2234,13 @@ function renderWildlifeCollection() {
 
     const population = document.createElement('p')
     population.className = 'wildlife-count'
-    population.textContent = count + ' on your planet'
+    population.textContent = count + ' on the shared planet'
 
     const add = document.createElement('button')
     add.type = 'button'
-    add.textContent = '+ Add resident'
-    add.disabled = residents.length >= 50
+    add.textContent = 'Welcome this creature'
+    add.classList.add('wildlife-contribute')
+    add.disabled = true
 
     add.setAttribute(
       'aria-label',
@@ -2235,27 +2289,15 @@ function renderWildlifeCollection() {
     const name = document.createElement('span')
     name.textContent = wildlifeTitle(resident.name)
 
-    const remove = document.createElement('button')
-    remove.type = 'button'
-    remove.textContent = 'Remove'
-
-    remove.setAttribute(
-      'aria-label',
-      'Remove ' + resident.name
-    )
-
-    remove.addEventListener('click', () => {
-      removeWildlife(resident.id)
-    })
-
-    row.append(name, remove)
+    row.append(name)
     wildlifeResidents.append(row)
   }
 
   if (residents.length === 0) {
     wildlifeResidents.textContent =
-      'Your planet is waiting for its first resident.'
+      'Our shared planet is waiting for its first resident.'
   }
+  updateContributionEligibility()
 }
 
 function selectWildlifeTab(discover: boolean) {
@@ -2281,6 +2323,7 @@ function openWildlifeCollection() {
 
   renderWildlifeCollection()
   wildlifeDialog.showModal()
+  void refreshContributionEligibility()
   startWildlifePreviews()
 }
 
@@ -2328,3 +2371,519 @@ window.addEventListener('keydown', event => {
     event.preventDefault()
   }
 }, true)
+
+
+// The shared database is the authoritative population source.
+let sharedPopulationReady = false
+
+
+// Display authoritative statistics from the shared database.
+
+function setStatistic(id: string, value: string) {
+  const element = document.getElementById(id)
+
+  if (element && element.textContent !== value) {
+    element.textContent = value
+  }
+}
+
+function updatePlanetStatistics(
+  statistics: PlanetStatistics
+) {
+  const format = new Intl.NumberFormat()
+
+  setStatistic(
+    'stat-population',
+    format.format(statistics.population) +
+    ' / ' +
+    format.format(statistics.maximum_population)
+  )
+
+  setStatistic(
+    'stat-contributions',
+    format.format(statistics.total_contributions)
+  )
+
+  setStatistic(
+    'stat-species',
+    format.format(statistics.unique_species)
+  )
+
+  setStatistic(
+    'stat-catalogue',
+    format.format(catalogue.length)
+  )
+
+  setStatistic(
+    'stat-arrival',
+    statistics.latest_arrival
+      ? wildlifeTitle(statistics.latest_arrival)
+      : 'Awaiting our first arrival'
+  )
+
+  setStatistic(
+    'stat-connection',
+    'Shared population synchronized'
+  )
+}
+
+function markPlanetStatisticsOffline() {
+  setStatistic(
+    'stat-connection',
+    'Live updates unavailable. Reconnecting...'
+  )
+}
+
+function initializeSharedPopulation() {
+  status.textContent = 'Connecting to the shared planet...'
+
+  try {
+    startPlanetSync(
+      snapshot => {
+        const previous = JSON.stringify(residents)
+        const incoming = JSON.stringify(snapshot.residents)
+
+        residentTransitions.update(
+          snapshot.residents,
+          Date.now()
+        )
+
+        // Preserve the array reference used by the planet renderer.
+        residents.splice(
+          0,
+          residents.length,
+          ...snapshot.residents
+        )
+
+        sharedPopulationReady = true
+
+        updatePlanetStatistics(snapshot.statistics)
+
+        refreshWildlifePopulation()
+
+        // Avoid rebuilding animated cards when nothing has changed.
+        if (
+          wildlifeDialog.open &&
+          previous !== incoming
+        ) {
+          renderWildlifeCollection()
+        }
+
+        draw()
+      },
+
+      error => {
+        console.error('Shared population connection:', error)
+        markPlanetStatisticsOffline()
+
+        status.textContent = sharedPopulationReady
+          ? 'Shared population temporarily offline.'
+          : 'Unable to connect to the shared planet.'
+      }
+    )
+  } catch (error) {
+    console.error('Shared population initialization:', error)
+    markPlanetStatisticsOffline()
+
+    status.textContent =
+      'Shared population configuration unavailable.'
+  }
+}
+
+initializeSharedPopulation()
+
+
+// Animal contribution selection and confirmation.
+
+const contributionConfirmation =
+  document.querySelector<HTMLElement>(
+    '#contribution-confirmation'
+  )!
+
+const contributionHeading =
+  document.querySelector<HTMLElement>(
+    '#contribution-heading'
+  )!
+
+const contributionPreview =
+  document.querySelector<HTMLElement>(
+    '#contribution-preview'
+  )!
+
+const contributionMessage =
+  document.querySelector<HTMLElement>(
+    '#contribution-message'
+  )!
+
+const confirmContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#confirm-contribution'
+  )!
+
+function openContributionConfirmation(name: string) {
+  const animal = catalogue.find(
+    ([animalName]) => animalName === name
+  )
+
+  if (!animal) return
+
+  const [animalName, habitat] = animal
+
+  contributionConfirmation.dataset.animal = animalName
+
+  const article = /^[aeiou]/i.test(animalName)
+    ? 'an'
+    : 'a'
+
+  contributionHeading.textContent =
+    'Welcome ' + article + ' ' + animalName + '?'
+
+  contributionPreview.replaceChildren(
+    createAnimalPreview(
+      animalName,
+      habitat === 'water' || habitat === 'shore'
+    )
+  )
+
+  contributionMessage.textContent =
+    'Preparing secure contribution...'
+
+  void prepareContributionVerification()
+
+  confirmContributionButton.disabled = true
+
+  wildlifeDiscover.hidden = true
+  wildlifeResidents.hidden = true
+  contributionConfirmation.hidden = false
+
+  discoverTab.hidden = true
+  residentsTab.hidden = true
+
+  contributionConfirmation.scrollIntoView({
+    block: 'nearest'
+  })
+
+  document.querySelector<HTMLButtonElement>(
+    '#cancel-contribution'
+  )?.focus()
+}
+
+function closeContributionConfirmation() {
+  if (contributionSubmitting) return
+
+  clearContributionVerification()
+
+  delete contributionConfirmation.dataset.animal
+
+  contributionConfirmation.hidden = true
+  contributionPreview.replaceChildren()
+  contributionMessage.textContent = ''
+
+  confirmContributionButton.disabled = true
+
+  discoverTab.hidden = false
+  residentsTab.hidden = false
+
+  selectWildlifeTab(true)
+}
+
+document.querySelector('#cancel-contribution')!
+  .addEventListener(
+    'click',
+    closeContributionConfirmation
+  )
+
+wildlifeDialog.addEventListener(
+  'close',
+  closeContributionConfirmation
+)
+
+
+// Protected wildlife contribution workflow.
+
+const contributionSecurity =
+  document.querySelector<HTMLElement>(
+    '#contribution-security'
+  )!
+
+const contributionTurnstile =
+  document.querySelector<HTMLElement>(
+    '#contribution-turnstile'
+  )!
+
+const cancelContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#cancel-contribution'
+  )!
+
+const closeWildlifeButton =
+  document.querySelector<HTMLButtonElement>(
+    '#close-wildlife'
+  )!
+
+const retryContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#retry-contribution'
+  )!
+
+let captchaToken = ''
+let contributionSubmitting = false
+let verificationRequest = 0
+let verificationReady = false
+
+let contributionChallenge:
+  Awaited<ReturnType<typeof createTurnstileChallenge>>
+  | null = null
+
+function clearContributionVerification() {
+  retryContributionButton.hidden = true
+  verificationRequest++
+
+  contributionChallenge?.remove()
+  contributionChallenge = null
+
+  captchaToken = ''
+  verificationReady = false
+
+  contributionTurnstile.replaceChildren()
+  contributionSecurity.hidden = true
+
+  confirmContributionButton.disabled = true
+}
+
+function updateConfirmationButton() {
+  confirmContributionButton.disabled =
+    contributionSubmitting ||
+    !verificationReady ||
+    contributionEligibility !== 'eligible'
+}
+
+async function prepareContributionVerification() {
+  clearContributionVerification()
+
+  const request = verificationRequest
+
+  contributionMessage.textContent =
+    'Preparing secure contribution...'
+
+  try {
+    const session = await getVisitorSession()
+
+    if (request !== verificationRequest) return
+
+    if (session) {
+      verificationReady = true
+
+      contributionMessage.textContent =
+        'Your creature is ready to join our world.'
+
+      updateConfirmationButton()
+      return
+    }
+
+    contributionSecurity.hidden = false
+
+    contributionMessage.textContent =
+      'Complete the security verification to continue.'
+
+    const challenge = await createTurnstileChallenge(
+      contributionTurnstile,
+
+      token => {
+        if (request !== verificationRequest) return
+
+        captchaToken = token
+        verificationReady = Boolean(token)
+
+        if (token) {
+          retryContributionButton.hidden = true
+        }
+
+        if (token) {
+          contributionMessage.textContent =
+            'Verification complete. Ready to contribute.'
+        }
+
+        updateConfirmationButton()
+      },
+
+      message => {
+        if (request !== verificationRequest) return
+
+        verificationReady = false
+        contributionMessage.textContent = message
+        retryContributionButton.hidden = false
+        updateConfirmationButton()
+      }
+    )
+
+    if (request !== verificationRequest) {
+      challenge.remove()
+      return
+    }
+
+    contributionChallenge = challenge
+
+  } catch (error) {
+    if (request !== verificationRequest) return
+
+    console.error('Contribution verification:', error)
+
+    contributionMessage.textContent =
+      'Security verification is unavailable. Please try again.'
+
+    verificationReady = false
+    retryContributionButton.hidden = false
+    updateConfirmationButton()
+  }
+}
+
+function setContributionBusy(busy: boolean) {
+  contributionSubmitting = busy
+
+  cancelContributionButton.disabled = busy
+  retryContributionButton.disabled = busy
+  closeWildlifeButton.disabled = busy
+
+  confirmContributionButton.textContent = busy
+    ? 'Welcoming your creature...'
+    : 'Confirm contribution'
+
+  updateConfirmationButton()
+}
+
+async function submitWildlifeContribution() {
+  if (
+    contributionSubmitting ||
+    !verificationReady ||
+    contributionEligibility !== 'eligible'
+  ) return
+
+  const name = contributionConfirmation.dataset.animal
+
+  const animal = catalogue.find(
+    ([animalName]) => animalName === name
+  )
+
+  if (!animal) return
+
+  setContributionBusy(true)
+
+  let completed = false
+
+  try {
+    contributionMessage.textContent =
+      'Verifying your contribution...'
+
+    await ensureVisitorIdentity(captchaToken)
+
+    const eligibility = await getContributionStatus()
+
+    if (eligibility.has_contributed) {
+      contributionEligibility = 'contributed'
+      contributedAnimal = eligibility.animal_name ?? null
+      completed = true
+      return
+    }
+
+    const result = await contributeAnimal(
+      animal[0],
+      arrivalAngle(animal, angle)
+    )
+
+    if (!result.success) {
+      if (result.reason === 'already_contributed') {
+        const existing = await getContributionStatus()
+
+        contributionEligibility = 'contributed'
+        contributedAnimal = existing.animal_name ?? null
+        completed = true
+        return
+      }
+
+      throw new Error('The contribution could not be completed.')
+    }
+
+    contributionEligibility = 'contributed'
+    contributedAnimal = animal[0]
+    completed = true
+
+    wildlifeMessage.textContent =
+      'Your ' + animal[0] +
+      ' has joined the planet. Every visitor can now discover it.'
+
+    // The existing synchronization service retrieves
+    // the authoritative population from PostgreSQL.
+
+  } catch (error) {
+    console.error('Wildlife contribution:', error)
+
+    contributionMessage.textContent =
+      'Unable to complete your contribution. Checking its status...'
+
+    try {
+      const existing = await getContributionStatus()
+
+      if (existing.has_contributed) {
+        contributionEligibility = 'contributed'
+        contributedAnimal = existing.animal_name ?? null
+        completed = true
+
+        wildlifeMessage.textContent =
+          "You've already left a little life behind. " +
+          'Thank you for being part of this world.'
+      } else {
+        contributionMessage.textContent =
+          'Your contribution was not completed. Please try again.'
+      }
+    } catch {
+      contributionEligibility = 'unavailable'
+
+      contributionMessage.textContent =
+        'Unable to verify your contribution status. Reopen Wildlife before trying again.'
+    }
+
+  } finally {
+    setContributionBusy(false)
+
+    if (completed) {
+      closeContributionConfirmation()
+      updateContributionEligibility()
+
+      if (!wildlifeMessage.textContent) {
+        wildlifeMessage.textContent =
+          "You've already left a little life behind. " +
+          'Thank you for being part of this world.'
+      }
+    } else {
+      clearContributionVerification()
+
+      retryContributionButton.hidden =
+        contributionEligibility !== 'eligible'
+    }
+  }
+}
+
+confirmContributionButton.addEventListener(
+  'click',
+  () => {
+    void submitWildlifeContribution()
+  }
+)
+
+wildlifeDialog.addEventListener('cancel', event => {
+  if (contributionSubmitting) {
+    event.preventDefault()
+  }
+})
+
+
+retryContributionButton.addEventListener('click', () => {
+  if (
+    contributionSubmitting ||
+    contributionConfirmation.hidden ||
+    contributionEligibility !== 'eligible'
+  ) return
+
+  void prepareContributionVerification()
+})

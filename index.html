@@ -234,13 +234,68 @@
     </div>
 
     <p class="wildlife-description">
-      Bring a little more life into the world.
+      <strong>Leave a little life behind.</strong><br>Choose one creature to become part of this shared world.
     </p>
 
-    <div id="wildlife-population" role="status"></div>
+
+<section id="planet-statistics"
+         aria-labelledby="planet-statistics-heading">
+
+  <div class="statistics-eyebrow">OUR SHARED WORLD</div>
+
+  <h3 id="planet-statistics-heading">
+    A living, shared world.
+  </h3>
+
+  <p class="statistics-description">
+    Every creature represents a contribution from
+    someone who has explored this planet.
+  </p>
+
+  <div class="planet-statistics-grid">
+
+    <div class="planet-statistic">
+      <strong id="stat-population">...</strong>
+      <span>Active residents</span>
+    </div>
+
+    <div class="planet-statistic">
+      <strong id="stat-contributions">...</strong>
+      <span>Lifetime contributions</span>
+    </div>
+
+    <div class="planet-statistic">
+      <strong id="stat-species">...</strong>
+      <span>Resident species</span>
+    </div>
+
+    <div class="planet-statistic">
+      <strong id="stat-catalogue">...</strong>
+      <span>Discoverable creatures</span>
+    </div>
+
+  </div>
+
+  <div class="planet-latest-arrival">
+    <span>Latest arrival</span>
+    <strong id="stat-arrival">...</strong>
+  </div>
+
+  <p class="statistics-description">
+    As new creatures arrive, the oldest residents
+    make way for the next generation.
+  </p>
+
+  <p id="stat-connection" role="status">
+    Connecting to our shared world...
+  </p>
+
+</section>
+
+<div id="wildlife-population" role="status"></div>
 
     <progress id="wildlife-capacity"
-              max="50" value="0"
+              max="20" value="0"
               aria-label="Resident population"></progress>
 
     <div class="wildlife-tabs">
@@ -249,7 +304,7 @@
               aria-pressed="true">Discover</button>
       <button id="wildlife-residents-tab"
               type="button"
-              aria-pressed="false">My residents</button>
+              aria-pressed="false">Planet residents</button>
     </div>
 
     <section id="wildlife-discover">
@@ -280,7 +335,58 @@
 
     <section id="wildlife-residents" hidden></section>
 
-    <p id="wildlife-message" role="status"></p>
+
+<section id="contribution-confirmation"
+         aria-labelledby="contribution-heading"
+         hidden>
+
+  <div class="contribution-eyebrow">
+    OUR SHARED WORLD
+  </div>
+
+  <h2 id="contribution-heading"></h2>
+
+  <div id="contribution-preview"></div>
+
+  <p>
+    This will be your personal contribution
+    to our shared planet.
+    Each visitor identity can contribute only once.
+  </p>
+
+  <p class="contribution-note">
+    Our planet supports 20 active residents.
+    When full, the oldest resident makes way
+    for a new arrival.
+  </p>
+
+  <div id="contribution-security" hidden>
+    <div id="contribution-turnstile"></div>
+  </div>
+
+  <p id="contribution-message" role="status"></p>
+    <button id="retry-contribution"
+            type="button"
+            hidden>
+      Retry verification
+    </button>
+
+
+  <div class="contribution-actions">
+    <button id="cancel-contribution" type="button">
+      Choose another
+    </button>
+
+    <button id="confirm-contribution"
+            type="button"
+            disabled>
+      Confirm contribution
+    </button>
+  </div>
+
+</section>
+
+<p id="wildlife-message" role="status"></p>
 
   </div>
 </dialog>

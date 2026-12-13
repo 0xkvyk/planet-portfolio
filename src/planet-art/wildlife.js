@@ -1,3 +1,4 @@
+import { bay as departureDither } from './engine.js'
 import { getAnimalBehaviour } from './animal-behaviour.js'
 import { applyAnimalAction, paintActionEffects } from './animal-actions.js'
 import { extendedAnimalSprite } from './extended-animals.js'
@@ -716,6 +717,22 @@ function residentRoute(zone, start, id, seconds) {
 export function paintResidents(B, residents, camera, cx, cy, radius, now, reduced) {
   for (const a of residents) {
     const row = names.get(a.name)
+
+    const departing =
+      Number.isFinite(a.departingAt) &&
+      Number.isFinite(a.departureDuration) &&
+      a.departureDuration > 0
+
+    const departureProgress = departing
+      ? Math.max(0, Math.min(
+          1,
+          (now - a.departingAt) / a.departureDuration
+        ))
+      : 0
+
+    if (departing && (reduced || departureProgress >= 1)) {
+      continue
+    }
     if (!row) continue
     const insect = a.name === 'bee' || a.name === 'butterfly'
     const zone = insect ? 'city' : row[1]
@@ -798,14 +815,39 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
         8 + (route.degrees - 180) * 0.9
       )
       : a.name === 'kangaroo' ? Math.abs(Math.sin(t * 4)) * 6 : phase
-    const fall = reduced ? 0 : 105 * (1 - Math.min(1, age / 0.8) ** 2)
+    const arrivalAge =
+      a.arrivingAt === null
+        ? 0.8
+        : Number.isFinite(a.arrivingAt)
+          ? Math.max(0, now - a.arrivingAt) / 1000
+          : age
+
+    const fall = reduced || departing
+      ? 0
+      : 105 * (1 - Math.min(1, arrivalAge / 0.8) ** 2)
     const action = applyAnimalAction(
       display,
       behaviour,
       wet ? Math.max(0, -height) : 0
     )
 
-    const r = waterline + height + fall + action.lift
+    const departureEase =
+      departureProgress * departureProgress
+
+    const departureLift = departing
+      ? wet
+        ? -departureEase * 38
+        : zone === 'sky' || insect
+          ? departureEase * 65
+          : 0
+      : 0
+
+    const r =
+      waterline +
+      height +
+      fall +
+      action.lift +
+      departureLift
     const x = cx + r * Math.sin(f) + action.horizontal
     const y = cy - r * Math.cos(f)
     const nearCoast = zone === 'water' && age >= 0.8 && (route.degrees < 192 || route.degrees > 258)
@@ -813,13 +855,26 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       const world = ((Math.atan2(px + 0.5 - cx, cy - py - 0.5) + camera) * 180 / Math.PI + 360) % 360
       if (world >= 180 && world < 270) B.set(px, py, colour)
     } } : B
-    blit(target, action.sprite, x, y, f + action.rotation, {
+    const departureTarget = departing
+      ? {
+          set(px, py, colour) {
+            const threshold = departureDither(
+              Math.floor(px),
+              Math.floor(py)
+            )
+
+            if (threshold >= departureProgress) {
+              target.set(px, py, colour)
+            }
+          }
+        }
+      : target
+
+    blit(departureTarget, action.sprite, x, y, f + action.rotation, {
       flip: (route.dir < 0) !== action.flip
     })
 
-    paintActionEffects(
-      B,
-      behaviour,
+    if (!departing) paintActionEffects(B, behaviour,
       x,
       y,
       route.dir,
@@ -829,9 +884,9 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       }
     )
 
-    if (!reduced && !insect && zone !== 'sky') {
+    if (!departing && !reduced && !insect && zone !== 'sky') {
       const contact = 0.8 * Math.sqrt(Math.max(0, 1 + height / 105))
-      const elapsed = age - contact
+      const elapsed = arrivalAge - contact
       if (elapsed >= 0 && elapsed < 0.25) {
         const sx = cx + waterline * Math.sin(f), sy = cy - waterline * Math.cos(f)
         for (let j = -2; j <= 2; j++) {
