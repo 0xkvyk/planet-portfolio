@@ -1193,3 +1193,252 @@ body.exploring-underground #destination-cards button[data-angle] {
     bottom: 85px;
   }
 }
+
+/* Unified portfolio dialog design */
+
+#about-dialog {
+  --dialog-accent: #9ac7ae;
+}
+
+#cert-dialog {
+  --dialog-accent: #9cbedf;
+}
+
+#projects-dialog {
+  --dialog-accent: #85c8cb;
+}
+
+#articles-dialog {
+  --dialog-accent: #dfb477;
+}
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) {
+  --dialog-surface: #111a28;
+  --dialog-border: #354254;
+  --dialog-text: #e5eaf2;
+  --dialog-muted: #b0bdce;
+
+  width: min(720px, calc(100% - 40px));
+  max-height: 85dvh;
+  box-sizing: border-box;
+  padding: 0;
+  overflow: auto;
+
+  background: var(--dialog-surface);
+  color: var(--dialog-text);
+
+  border: 1px solid var(--dialog-border);
+  border-top: 3px solid var(--dialog-accent);
+  border-radius: 12px;
+
+  box-shadow: 0 20px 70px rgba(0, 0, 0, .35);
+
+  font-family: system-ui, sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #435268 transparent;
+}
+
+/* Shared backdrop */
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+)::backdrop {
+  background: rgba(4, 8, 15, .38);
+}
+
+/* Consistent content spacing */
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) > div:first-child {
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+/* Typography */
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) h2 {
+  margin: 16px 0 24px;
+  color: var(--dialog-text);
+  font-size: clamp(23px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: -.6px;
+  line-height: 1.25;
+}
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) p {
+  color: var(--dialog-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Environmental identifiers */
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) [class*="kicker"] {
+  color: var(--dialog-accent);
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 500;
+}
+
+/* Exit interaction buttons */
+
+:is(
+  #leave-house,
+  #leave-mountain,
+  #leave-boat,
+  #leave-chamber
+) {
+  min-height: 44px;
+  padding: 12px 16px;
+
+  border: 1px solid var(--dialog-accent, #9cbedf);
+  border-radius: 6px;
+  background: transparent;
+
+  color: var(--dialog-accent, #9cbedf);
+  font-size: 12px;
+
+  box-shadow: none;
+}
+
+/* Shared destination navigation */
+
+.portfolio-travel {
+  padding: 20px 24px;
+  border-top: 1px solid var(--dialog-border);
+  background: rgba(0, 0, 0, .08);
+}
+
+.portfolio-travel p {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--dialog-muted);
+}
+
+.portfolio-travel-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.portfolio-travel-buttons button {
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px 6px;
+
+  background: #17212e;
+  border: 1px solid var(--dialog-border);
+  border-radius: 6px;
+
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--dialog-text);
+
+  box-shadow: none;
+}
+
+.portfolio-travel-buttons button:hover:not(:disabled) {
+  border-color: var(--dialog-accent);
+  color: var(--dialog-accent);
+}
+
+.portfolio-travel-buttons button[aria-current="location"] {
+  border-color: var(--dialog-accent);
+  color: var(--dialog-accent);
+  background: #101722;
+  opacity: 1;
+}
+
+/* Keyboard accessibility */
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+) button:focus-visible {
+  outline: 2px solid var(--dialog-accent);
+  outline-offset: 3px;
+}
+
+/* Subtle dialog entrance */
+
+@keyframes portfolio-dialog-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+:is(
+  #about-dialog,
+  #cert-dialog,
+  #projects-dialog,
+  #articles-dialog
+)[open] {
+  animation: portfolio-dialog-enter 180ms ease-out;
+}
+
+/* Smaller screens */
+
+@media (max-width: 600px) {
+  :is(
+    #about-dialog,
+    #cert-dialog,
+    #projects-dialog,
+    #articles-dialog
+  ) > div:first-child {
+    padding: 20px;
+  }
+
+  .portfolio-travel {
+    padding: 16px;
+  }
+
+  .portfolio-travel-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    #about-dialog,
+    #cert-dialog,
+    #projects-dialog,
+    #articles-dialog
+  )[open] {
+    animation: none;
+  }
+}
