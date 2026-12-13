@@ -22,3 +22,21 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Temporary planet development files
+/add-planet-animals.sh
+/curate-planet-animals.sh
+/planet-biome-roaming.sh
+/planet-ocean-and-dragon.sh
+/refine-planet-big-cats.sh
+/refine-planet-wildlife.sh
+/planet_pixel_code.zip
+/mountain-preview.html
+# Local environment and generated output
+/node_modules/
+/dist/
+/coverage/
+.env
+.env.local
+.env.*.local
+Thumbs.db

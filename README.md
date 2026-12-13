@@ -1,13 +1,8 @@
 # Planet Portfolio
 
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
-![Canvas](https://img.shields.io/badge/Canvas-Custom%20Rendering-34495E?style=flat-square)
-![Pixel Art](https://img.shields.io/badge/Pixel%20Art-Handcrafted-C98A5E?style=flat-square)
-![Tests](https://img.shields.io/badge/Recorded%20Tests-109%20Passed-238636?style=flat-square)
-![Status](https://img.shields.io/badge/Status-In%20Development-E6B873?style=flat-square)
+**TypeScript | JavaScript | Canvas API | Vite | Node.js**
 
+**4 interactive biomes | 27 animal types | Custom pixel-art engine**
 
 An interactive, handcrafted pixel-art planet that transforms a traditional
 professional portfolio into an explorable miniature world.
@@ -63,35 +58,36 @@ programmatically using a custom pixel-art rendering engine.
 
 <!-- GALLERY-END -->
 
+
 ---
 
 ## Table of Contents
 
-- #gameplay-gallery
-- #visual-architecture
-- #1-project-overview
-- #2-features
-- #3-controls
-- #4-modern-city
-- #5-mountain-expedition
-- #6-ocean-expedition
-- #7-desert-and-underground-exploration
-- #8-wildlife-system
-- #9-character-animation-system
-- #10-custom-pixel-art-rendering-engine
-- #11-camera-system
-- #12-environmental-effects
-- #13-interaction-architecture
-- #14-content-management
-- #15-technology-stack
-- #16-project-structure
-- #17-installation-and-development
-- #18-automated-testing
-- #19-engineering-challenges-and-solutions
-- #20-design-principles
-- #21-development-status
-- #22-future-improvements
-- #author
+- [Gameplay Gallery](#gameplay-gallery)
+- [Visual Architecture](#visual-architecture)
+- [1. Project Overview](#1-project-overview)
+- [2. Features](#2-features)
+- [3. Controls](#3-controls)
+- [4. Modern City](#4-modern-city)
+- [5. Mountain Expedition](#5-mountain-expedition)
+- [6. Ocean Expedition](#6-ocean-expedition)
+- [7. Desert and Underground Exploration](#7-desert-and-underground-exploration)
+- [8. Wildlife System](#8-wildlife-system)
+- [9. Character Animation System](#9-character-animation-system)
+- [10. Custom Pixel-Art Rendering Engine](#10-custom-pixel-art-rendering-engine)
+- [11. Camera System](#11-camera-system)
+- [12. Environmental Effects](#12-environmental-effects)
+- [13. Interaction Architecture](#13-interaction-architecture)
+- [14. Content Management](#14-content-management)
+- [15. Technology Stack](#15-technology-stack)
+- [16. Project Structure](#16-project-structure)
+- [17. Installation and Development](#17-installation-and-development)
+- [18. Automated Testing](#18-automated-testing)
+- [19. Engineering Challenges and Solutions](#19-engineering-challenges-and-solutions)
+- [20. Design Principles](#20-design-principles)
+- [21. Development Status](#21-development-status)
+- [22. Future Improvements](#22-future-improvements)
+- [Author](#author)
 
 ---
 
@@ -1765,8 +1761,8 @@ The following results were recorded at commit 6a3c058:
 These are recorded development results, not continuously updated
 production metrics.
 
-The test suite includes retained artwork tests from previous City
-design iterations.
+The earlier New York skyline artwork and its associated tests
+were retired during repository cleanup.
 
 Automated artwork and geometry tests do not replace full browser
 interaction testing or visual verification.

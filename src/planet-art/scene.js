@@ -4,8 +4,6 @@ import { paintModernStreet } from './modern-street.js'
 import { gardenObject } from './modern-garden.js'
 import { modernHouse } from './modern-house.js'
 import { modernBuilding } from './modern-city.js'
-import { depthBuilding, distantSkyline, middleSkyline } from './new-york-depth.js'
-import { newYorkBuilding } from './new-york.js'
 import { backfillAmount, paintBackfillSand, paintSettlingSediment, paintWeatheredSand } from './excavation-restoration.js'
 import { paintAmberDiscovery } from './amber-examination.js'
 import { paintCavernDescent } from './cavern-character.js'
@@ -117,9 +115,7 @@ function glow(B, srcs) {
   }
 }
 function frame(p, opt) {
- const cityFrame = opt?.reduced
-   ? 0
-   : Math.floor((opt?.now || 0) / 300)
+
 
   opt = opt || {}; opt0 = { p }
   const renderHeight = H + 120
@@ -248,7 +244,7 @@ function frame(p, opt) {
               : Math.floor((opt.now || 0) / 180)
     ),
     326, { sink: 32 }); P(O.acacia(34, 9), 308); P(O.cactus(20), 347); P(O.tent(), 354)
-   
+
   // ocean (zone 2: 180..270)
    const vessel = expeditionBoat(
     opt.reduced
@@ -304,7 +300,7 @@ function frame(p, opt) {
           : Math.round(Math.sin((opt.now || 0) / 650))
       )
     }
-  );    
+  );
   tufts(B, p, 3, N.dune, 5, 21); tufts(B, p, 1, N.pD, 9, 5)
   glow(B, lights)
   paintResidents(B, opt.residents || [], p, CX, CY, R, opt.now || 0, opt.reduced === true)
@@ -403,7 +399,7 @@ function frame(p, opt) {
     )
   }
 
-  
+
 
   if (opt.chamberOpening > 0) {
     const restoring =
@@ -467,7 +463,7 @@ function frame(p, opt) {
         ? 0
         : Math.floor((opt.now || 0) / 100)
     )
-  
+
     if ([
       'descendingCavern',
       'cavernFloor',
