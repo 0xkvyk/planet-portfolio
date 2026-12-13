@@ -1,3 +1,4 @@
+import { navigationStep } from './navigation.js'
 import { performanceMonitor } from './performance-monitor'
 import { meteorState, celestialPixel } from './planet-art/celestial-effects.js'
 import { createAlpineSky } from './planet-art/alpine-sky.js'
@@ -456,12 +457,86 @@ const held = new Set<string>()
 let animation = 0
 let previous = 0
 
+let travelTarget: number | null = null
+let travelButton: HTMLButtonElement | null = null
+
+function canTravel() {
+  return (
+    fossilState === 'outside' &&
+    houseState === 'outside' &&
+    mountainState === 'outside' &&
+    !boatBusy &&
+    !boatOnDeck &&
+    boatCabinState === 'outside' &&
+    form.hidden
+  )
+}
+
+function clearTravel() {
+  travelTarget = null
+
+  if (travelButton) {
+    travelButton.classList.remove('travelling')
+    travelButton.removeAttribute('aria-busy')
+  }
+
+  travelButton = null
+}
+
+function travelToDestination(
+  target: number,
+  button: HTMLButtonElement
+) {
+  if (!canTravel()) return
+
+  // Cancel previous movement before starting a new journey.
+  stopMoving()
+
+  travelTarget = target
+  travelButton = button
+
+  button.classList.add('travelling')
+  button.setAttribute('aria-busy', 'true')
+
+  previous = 0
+
+  animation = requestAnimationFrame(move)
+}
+
 function move(now: number) {
   animation = 0
-  if (!held.size) return
+  if (!held.size && travelTarget === null) return
 
   const seconds = previous ? Math.min((now - previous) / 1000, 0.08) : 1 / 60
   previous = now
+
+ // Automatic journeys share the existing movement loop.
+ if (travelTarget !== null) {
+   if (!canTravel()) {
+     stopMoving()
+     return
+   }
+
+   const step = navigationStep(
+     angle,
+     travelTarget,
+     65 * seconds
+   )
+
+   // Using go() preserves facing direction, character movement,
+   // distance-based animation and existing terrain rendering.
+   go(step.angle, step.direction)
+
+   if (step.arrived) {
+     stopMoving()
+     draw()
+     return
+   }
+
+   animation = requestAnimationFrame(move)
+   return
+ }
+
   const left = leftKeys.some((key) => held.has(key))
   const right = rightKeys.some((key) => held.has(key))
   const direction = Number(right) - Number(left)
@@ -475,6 +550,7 @@ function move(now: number) {
 }
 
 function stopMoving() {
+ clearTravel()
   characterMoving = false
   held.clear()
   cancelAnimationFrame(animation)
@@ -489,14 +565,25 @@ window.addEventListener('keydown', (event) => {
       (event.target.isContentEditable || event.target.closest('input, textarea, select'))) return
 
   event.preventDefault()
-  held.add(event.code)
+  if (travelTarget !== null) {
+   stopMoving()
+ }
+
+ held.add(event.code)
   if (!animation) animation = requestAnimationFrame(move)
 })
 
 window.addEventListener('keyup', (event) => {
   if (!movementKeys.has(event.code)) return
   held.delete(event.code)
-  if (!held.size) stopMoving()
+  if (!held.size && travelTarget === null) stopMoving()
+})
+
+window.addEventListener('keydown', event => {
+ if (event.code === 'Escape' && travelTarget !== null) {
+   stopMoving()
+   draw()
+ }
 })
 
 window.addEventListener('blur', stopMoving)
@@ -504,10 +591,30 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopMoving()
 })
 
-document.querySelector('#left')!.addEventListener('click', () => go(angle - 3, -1))
-document.querySelector('#right')!.addEventListener('click', () => go(angle + 3, 1))
+document.querySelector('#left')!.addEventListener('click', () => {
+ stopMoving()
+ go(angle - 3, -1)
+})
+document.querySelector('#right')!.addEventListener('click', () => {
+ stopMoving()
+ go(angle + 3, 1)
+})
 document.querySelectorAll<HTMLButtonElement>('[data-angle]').forEach((button) => {
-  button.addEventListener('click', () => go(Number(button.dataset.angle)))
+  button.addEventListener('click', () => {
+   // Navigate to real interaction points, not biome centres.
+   const destinations: Record<string, number> = {
+     '45': houseTarget,
+     '138': mountainTarget,
+     '226': boatTarget,
+     '318': fossilTarget
+   }
+
+   const target = destinations[button.dataset.angle || '']
+
+   if (target !== undefined) {
+     travelToDestination(target, button)
+   }
+ })
 })
 draw()
 

@@ -470,3 +470,12 @@ body.exploring-underground #fossil-prompt {
 #performance-monitor[hidden] {
   display: none;
 }
+
+/* Automatic destination navigation */
+
+.controls button.travelling {
+  border-color: #e5ae62;
+  color: #ffd58a;
+  background: rgba(229, 174, 98, 0.12);
+  box-shadow: inset 0 -2px #e5ae62;
+}
