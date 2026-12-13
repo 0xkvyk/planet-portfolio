@@ -2047,9 +2047,10 @@ function refreshWildlifePopulation() {
 }
 
 
-function addWildlife(_name: string) {
-  wildlifeMessage.textContent =
-    'Shared wildlife contributions are coming soon.'
+function addWildlife(name: string) {
+  if (contributionEligibility !== 'eligible') return
+
+  openContributionConfirmation(name)
 }
 
 
@@ -2157,7 +2158,7 @@ function updateContributionEligibility() {
     .forEach(button => {
 
       // Submission remains disabled until Step 10.4.
-      button.disabled = true
+      button.disabled = contributionEligibility !== 'eligible'
 
       button.textContent =
         contributionEligibility === 'contributed'
@@ -2406,3 +2407,103 @@ function initializeSharedPopulation() {
 }
 
 initializeSharedPopulation()
+
+
+// Animal contribution selection and confirmation.
+
+const contributionConfirmation =
+  document.querySelector<HTMLElement>(
+    '#contribution-confirmation'
+  )!
+
+const contributionHeading =
+  document.querySelector<HTMLElement>(
+    '#contribution-heading'
+  )!
+
+const contributionPreview =
+  document.querySelector<HTMLElement>(
+    '#contribution-preview'
+  )!
+
+const contributionMessage =
+  document.querySelector<HTMLElement>(
+    '#contribution-message'
+  )!
+
+const confirmContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#confirm-contribution'
+  )!
+
+function openContributionConfirmation(name: string) {
+  const animal = catalogue.find(
+    ([animalName]) => animalName === name
+  )
+
+  if (!animal) return
+
+  const [animalName, habitat] = animal
+
+  contributionConfirmation.dataset.animal = animalName
+
+  const article = /^[aeiou]/i.test(animalName)
+    ? 'an'
+    : 'a'
+
+  contributionHeading.textContent =
+    'Welcome ' + article + ' ' + animalName + '?'
+
+  contributionPreview.replaceChildren(
+    createAnimalPreview(
+      animalName,
+      habitat === 'water' || habitat === 'shore'
+    )
+  )
+
+  contributionMessage.textContent =
+    'Contribution verification will be available shortly.'
+
+  confirmContributionButton.disabled = true
+
+  wildlifeDiscover.hidden = true
+  wildlifeResidents.hidden = true
+  contributionConfirmation.hidden = false
+
+  discoverTab.hidden = true
+  residentsTab.hidden = true
+
+  contributionConfirmation.scrollIntoView({
+    block: 'nearest'
+  })
+
+  document.querySelector<HTMLButtonElement>(
+    '#cancel-contribution'
+  )?.focus()
+}
+
+function closeContributionConfirmation() {
+  delete contributionConfirmation.dataset.animal
+
+  contributionConfirmation.hidden = true
+  contributionPreview.replaceChildren()
+  contributionMessage.textContent = ''
+
+  confirmContributionButton.disabled = true
+
+  discoverTab.hidden = false
+  residentsTab.hidden = false
+
+  selectWildlifeTab(true)
+}
+
+document.querySelector('#cancel-contribution')!
+  .addEventListener(
+    'click',
+    closeContributionConfirmation
+  )
+
+wildlifeDialog.addEventListener(
+  'close',
+  closeContributionConfirmation
+)
