@@ -803,12 +803,30 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
 
     const display = smallerAnimal(sprite)
 
-    const waterline = radius - (wet ? 7 : 0)
+    const surfaceOtter = a.name === 'otter' && wet
+
+ const smoothShore = value => {
+   const u = Math.max(0, Math.min(1, value))
+   return u * u * (3 - 2 * u)
+ }
+
+ const otterWaterOffset = 7 * Math.min(
+   smoothShore((angle - Math.PI) / 0.12),
+   smoothShore((Math.PI * 1.5 - angle) / 0.12)
+ )
+
+ const waterline = radius - (
+   surfaceOtter
+     ? otterWaterOffset
+     : wet ? 7 : 0
+ )
     const minDepth = display.h + 3
     const depth = minDepth + Math.max(0, 72 - minDepth) * (0.5 + 0.5 * Math.sin(t * 0.9 + seed))
     const height = insect ? 16 + Math.sin(t * 2.4) * 4
       : zone === 'sky' ? 46 + seed + phase * 2
       : zone === 'water' ? -depth
+ : surfaceOtter
+   ? -display.h * 0.55 + Math.sin(t * 2.6) * 0.4
       : wet ? -Math.min(
         display.h + 12,
         8 + (route.degrees - 180) * 0.9
@@ -844,10 +862,11 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const r =
       waterline +
       height +
-      fall +
-      action.lift +
-      departureLift
-    const x = cx + r * Math.sin(f) + action.horizontal
+ fall +
+ (surfaceOtter ? 0 : action.lift) +
+ departureLift
+    const x = cx + r * Math.sin(f) +
+ (surfaceOtter ? 0 : action.horizontal)
     const y = cy - r * Math.cos(f)
     const nearCoast = zone === 'water' && age >= 0.8 && (route.degrees < 192 || route.degrees > 258)
     const target = nearCoast ? { set(px, py, colour) {
@@ -869,11 +888,19 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
         }
       : target
 
-    blit(departureTarget, action.sprite, x, y, f + action.rotation, {
-      flip: (route.dir < 0) !== action.flip
+    blit(
+ departureTarget,
+ surfaceOtter ? display : action.sprite,
+ x,
+ y,
+ f + (surfaceOtter ? 0 : action.rotation),
+ {
+      flip: surfaceOtter
+   ? route.dir < 0
+   : (route.dir < 0) !== action.flip
     })
 
-    if (!departing) paintActionEffects(B, behaviour,
+    if (!departing && !surfaceOtter) paintActionEffects(B, behaviour,
       x,
       y,
       route.dir,
@@ -883,7 +910,13 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       }
     )
 
-    if (!departing && !reduced && !insect && zone !== 'sky') {
+    if (
+ !departing &&
+ !reduced &&
+ !insect &&
+ !surfaceOtter &&
+ zone !== 'sky'
+ ) {
       const contact = 0.8 * Math.sqrt(Math.max(0, 1 + height / 105))
       const elapsed = arrivalAge - contact
       if (elapsed >= 0 && elapsed < 0.25) {
