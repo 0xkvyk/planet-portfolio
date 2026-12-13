@@ -1,178 +1,1402 @@
 # Planet Portfolio
 
-A personal portfolio set on a small pixel-art planet. Visitors walk around it, and each of four regions holds a part of the portfolio:
+An interactive, handcrafted pixel-art planet that transforms a traditional
+professional portfolio into an explorable miniature world.
 
-| Region | Holds |
+Instead of navigating conventional web pages, visitors control an explorer
+and travel between four distinct environments. Each environment contains
+an interactive landmark that reveals a different section of the portfolio.
+
+The project combines custom graphics programming, procedural rendering,
+character animation, environmental simulation, interactive storytelling
+and maintainable portfolio content.
+
+All major environmental artwork and character animations are created
+programmatically using a custom pixel-art rendering engine.
+
+---
+
+## Table of Contents
+
+- Project Overview
+- Features
+- Controls
+- Modern City
+- Mountain Expedition
+- Ocean Expedition
+- Desert and Underground Exploration
+- Wildlife System
+- Character Animation
+- Rendering Engine
+- Camera System
+- Environmental Effects
+- Interaction Architecture
+- Content Management
+- Technology Stack
+- Project Structure
+- Installation
+- Testing
+- Engineering Challenges
+- Development Status
+- Future Improvements
+
+---
+
+## 1. Project Overview
+
+Planet Portfolio presents professional information through an interactive
+world consisting of four interconnected biomes.
+
+| Environment | Landmark | Portfolio Section |
+|---|---|---|
+| Modern City | Contemporary private residence | About Me |
+| Mountains | Everest-inspired mountain | Certifications |
+| Ocean | Wooden expedition vessel | Projects |
+| Desert | Buried fossil and underground amber chamber | Articles and Learning Journey |
+
+Each landmark has a dedicated entry animation, interaction sequence
+and exit animation.
+
+The planet rotates beneath the explorer as the visitor moves between
+environments, creating a continuous world rather than separate levels.
+
+The project is designed around four forms of exploration:
+
+- Walking across the surface.
+- Climbing towards the sky.
+- Swimming through the ocean.
+- Discovering environments beneath the surface.
+
+---
+
+## 2. Features
+
+### Interactive World
+
+- Continuous curved planetary landscape.
+- Four individually designed environmental biomes.
+- Keyboard-based exploration.
+- Context-sensitive landmark prompts.
+- Animated walking and swimming.
+- Automatic transitions between land and water.
+- Dedicated interaction sequences for every portfolio destination.
+- Independent environmental and wildlife animations.
+- Cinematic vertical camera movement.
+- Reduced-motion support within the rendering system.
+
+### Handcrafted Artwork
+
+- Programmatically drawn pixel-art sprites.
+- Custom architectural designs.
+- Mountain silhouettes, glaciers and geological textures.
+- Detailed wooden expedition vessel.
+- Underground dinosaur fossil.
+- Excavation tools and falling sediment.
+- Underground crystal cavern.
+- Amber specimen containing a stylized prehistoric insect.
+- Procedural Milky Way.
+- Shooting stars and summit snow.
+- Animated wildlife.
+
+### Portfolio Integration
+
+- About Me dialog.
+- Certifications dialog.
+- Projects expedition log.
+- Articles and Learning Journey journal.
+- Separate TypeScript content modules.
+- Support for external credential and project links.
+- Support for article images and written content.
+
+---
+
+## 3. Controls
+
+| Control | Action |
 |---|---|
-| City | About me and the résumé |
-| Alps | Certifications |
-| Ocean | Projects |
-| Desert | Blog posts |
+| A / Left Arrow | Move left |
+| D / Right Arrow | Move right |
+| W / Up Arrow | Enter the house, climb the mountain or board the boat |
+| S / Down Arrow | Leave the house, paraglide or leave the boat |
+| S / Down Arrow in Desert | Begin fossil excavation |
+| W / Up Arrow underground | Close the journal and return to the surface |
 
-Visitors can also type a favourite animal and it moves onto the planet. The planet keeps the 50 newest animals, and older ones become stars.
+Contextual buttons also provide access to landmark interactions.
 
-## Status
+The Desert uses reversed entry and exit controls because its expedition
+travels down into the planet instead of upwards.
 
-Work in progress. Not yet deployed.
+Movement is restricted during scripted landmark interactions to prevent
+interference with character positioning and animation sequences.
 
-## How it's built
+---
 
-- Vite and TypeScript, with no UI framework.
-- One canvas, drawn by a small pixel engine written for this project.
-- A fixed 24-colour palette. Every sprite is drawn in code, not loaded from image files.
-- Portfolio content lives in plain files, so adding a certificate or post doesn't touch the art.
+## 4. Modern City
 
-## Run it
+The City is designed as a spacious contemporary metropolitan district.
+
+Earlier versions experimented with a dense New York skyline and
+multiple background buildings. The design was subsequently simplified
+to prioritize architectural quality, visibility and deliberate spacing.
+
+### Architecture
+
+The current City includes:
+
+- Modern residential tower.
+- Contemporary private residence.
+- Signature glass skyscraper.
+- Commercial office building and cafe.
+- Low-rise residential architecture.
+- Landscaped public garden.
+- Ornamental trees.
+- Timber benches.
+- Concrete planters.
+- Architectural bollard lights.
+- Animated water fountain.
+- Curved pedestrian pavement.
+- Downtown roadway.
+- Road markings and pedestrian crossings.
+
+### Modern Residence
+
+The interactive About Me landmark is a contemporary architectural home
+featuring:
+
+- Asymmetric flat roofs.
+- Cantilevered upper floor.
+- Panoramic glass windows.
+- Dark timber cladding.
+- Warm interior lighting.
+- Glass balcony.
+- Rooftop plants.
+- Recessed entrance.
+- Landscaped ground-level planter.
+
+### How the House Interaction Works
+
+When the explorer approaches the doorway, a contextual entry prompt
+becomes available.
+
+Pressing W or Up Arrow initiates the following sequence:
+
+1. The character aligns with the doorway.
+2. The wooden door opens.
+3. The character adopts a rear-facing entrance pose.
+4. The character moves into the doorway.
+5. Architectural clipping conceals the character behind the doorway.
+6. The door closes.
+7. The About Me dialog appears.
+
+Pressing S or Down Arrow initiates the reverse sequence.
+
+The house artwork and doorway animation share local pixel coordinates.
+The entrance renderer uses foreground architectural elements to conceal
+the character instead of relying exclusively on vertical movement.
+
+### Garden Animation
+
+The fountain uses mathematically calculated water particle trajectories.
+Small particles rise and fall into the basin while surface highlights
+simulate ripples.
+
+Ornamental foliage uses subtle frame-based pixel variations.
+
+The garden remains a pedestrian area, separated from the downtown
+roadway.
+
+### Urban Surface Rendering
+
+Pavement and road markings are calculated using radial coordinates.
+
+This allows urban infrastructure to follow the curvature of the planet
+without changing the character's normal walking height.
+
+Roadway rendering is restricted to the downtown section.
+
+---
+
+## 5. Mountain Expedition
+
+The mountain biome contains handcrafted formations inspired by three
+recognizable mountains:
+
+| Mountain | Design |
+|---|---|
+| Matterhorn | Sharp asymmetric summit and exposed rock faces |
+| Everest | Dominant massif, snow fields, glaciers and rugged ridges |
+| Kilimanjaro | Broad volcanic slopes and relatively flat summit |
+
+These are stylized artistic interpretations rather than geographically
+accurate topographic models.
+
+### Mountain Artwork
+
+The artwork includes:
+
+- Individually designed mountain silhouettes.
+- Irregular snow distribution.
+- Moonlit ridges.
+- Shadowed rock faces.
+- Blue-grey glaciers.
+- Glacier crevasses.
+- Exposed geological strata.
+- Procedural surface texture.
+- Curvature-aware mountain foundations.
+
+Mountain foundations extend towards the curved planetary surface to
+reduce visible gaps beneath the wider mountain sprites.
+
+### Technical Ice Climbing
+
+Everest is the interactive Certifications landmark.
+
+Pressing W or Up Arrow near the mountain starts a dedicated technical
+ice-climbing sequence.
+
+The character uses:
+
+- Two ice axes.
+- Climbing harness.
+- Safety rope.
+- Backpack.
+- Climbing boots.
+- Crampons.
+- Metallic equipment details.
+
+### How the Climbing Animation Works
+
+The climbing route consists of predefined mountain-local coordinates.
+
+The character progresses between these coordinates using interpolated
+movement divided into climbing cycles.
+
+Each cycle includes:
+
+1. Changing hand position.
+2. Raising an ice axe.
+3. Establishing a new grip.
+4. Repositioning a boot.
+5. Pulling the body upwards.
+
+Movement is concentrated during the pulling phase rather than
+continuously translating the character.
+
+Eight dedicated climbing poses provide alternating arm and leg
+movements.
+
+The route is designed to progress monotonically upwards, preventing
+the earlier problem of overshooting the summit and coming back down.
+
+At the destination, the climbing pose transitions into a summit pose
+and the Certifications dialog opens.
+
+### Alpine Camera
+
+During the ascent, the camera gradually pans upwards.
+
+The world does not enlarge or stretch. Instead, the camera changes
+the vertical sampling position of the rendered world.
+
+This reveals an extended sky above the normal viewport.
+
+The camera remains elevated at the summit and returns towards its
+original position during the paragliding sequence.
+
+### Procedural Milky Way
+
+The expanded night sky is generated mathematically.
+
+The generator combines:
+
+- Deterministic hashing.
+- Multi-octave fractal noise.
+- Gaussian galactic density profiles.
+- Distorted galactic coordinates.
+- Fine stellar dust.
+- Continuous dark dust filaments.
+- Varying star densities.
+- Warm and cool stellar colours.
+- Brighter galactic core regions.
+- Sparse bright foreground stars.
+- Small optical halos.
+
+The generated RGB sky is cached so it does not need to be regenerated
+during every rendered frame.
+
+The Milky Way is an artistic procedural visualization, not a
+scientifically accurate star catalogue.
+
+### Alpine Atmospheric Effects
+
+- Wind-driven summit snow.
+- Restrained atmospheric cloud fragments.
+- Occasional shooting stars.
+- Deterministic meteor trajectories.
+- Tapered meteor trails.
+- Reduced-motion handling.
+
+Summit snow uses the mountain's actual placement transformation so
+particles follow the mountain as the planet rotates.
+
+### Paragliding
+
+Pressing S or Down Arrow closes Certifications and begins the
+paragliding descent.
+
+The sequence includes:
+
+1. Canopy deployment.
+2. Departure from the summit.
+3. Outward flight along a curved trajectory.
+4. Gentle suspended character movement.
+5. Return towards the mountain base.
+6. Landing.
+7. Canopy detachment.
+8. Resumption of ordinary walking.
+
+The paraglider contains:
+
+- Amber and cream fabric cells.
+- Suspension lines.
+- Brake toggles.
+- Harness.
+- Backpack.
+- Dedicated flying posture.
+- Extended landing posture.
+
+The paraglider is rendered separately from the mountain sprite to
+allow it to travel outside the mountain's boundaries.
+
+### Detached Canopy
+
+After landing, the collapsed canopy remains at a world location
+rather than following the character.
+
+The fabric has:
+
+- Overlapping amber folds.
+- Cream fabric panels.
+- Loose suspension lines.
+- Harness details.
+- A short settling animation.
+
+The configured canopy lifetime is three seconds.
+
+This creates environmental continuity between the flying animation
+and ordinary exploration.
+
+---
+
+## 6. Ocean Expedition
+
+The Ocean contains an interactive wooden expedition vessel that
+provides access to the Projects section.
+
+### Expedition Vessel
+
+The vessel includes:
+
+- Layered wooden hull.
+- Individual wooden plank details.
+- Captain's cabin.
+- Illuminated cabin windows.
+- Animated sail.
+- Fluttering pennant.
+- Mast and rigging.
+- Boarding railing.
+- Cargo crates.
+- Coiled rope.
+- Lifebuoy.
+- Boarding lantern.
+- Retractable rope ladder.
+- Animated waterline foam.
+- Gentle vertical bobbing.
+
+### How the Boat Floats
+
+The vessel is positioned using the planet's radial placement system.
+
+Its vertical placement is adjusted relative to the ocean surface.
+
+A small periodic displacement simulates gentle bobbing.
+
+The hull, ladder, cabin and attached character share the same
+boat-local coordinate system.
+
+### Boarding the Boat
+
+Pressing W or Up Arrow near the boarding location begins the
+following sequence:
+
+1. The swimmer aligns with the ladder.
+2. The rope ladder unfolds towards the water.
+3. Wooden rungs become progressively visible.
+4. The character switches to a climbing pose.
+5. Alternating hand and leg movements animate the climb.
+6. The character reaches deck level.
+7. Water droplets fall from the character.
+8. The character adopts a standing posture.
+9. The character walks towards the cabin.
+
+Dedicated climbing poses are used instead of ordinary walking sprites.
+
+The boarding route uses interpolated movement with brief pauses
+between pulling movements.
+
+### Boat Rendering Buffers
+
+The vessel uses additional transparent buffer space below the hull
+to accommodate the ladder and submerged character.
+
+An explicit rendering anchor preserves the vessel's position when
+its buffer dimensions change.
+
+Cached boat artwork is copied before dynamic character artwork is
+added, preventing animation frames from permanently contaminating
+the original sprite.
+
+### Captain's Cabin
+
+The character walks across the deck and approaches the cabin.
+
+The door opens and reveals a warm interior.
+
+The character enters using a short doorway movement and architectural
+clipping. The door then closes and the Projects dialog appears.
+
+The Projects panel is presented as an expedition log.
+
+### Jumping Overboard
+
+Pressing S or Down Arrow initiates the departure sequence.
+
+1. The Projects dialog closes.
+2. The character leaves the cabin.
+3. The character walks towards the edge of the deck.
+4. A dedicated jumping pose appears.
+5. The character follows a curved outward trajectory.
+6. The character enters the water.
+7. Water droplets and surface ripples appear.
+8. The character briefly submerges.
+9. Normal swimming resumes.
+10. The rope ladder retracts.
+
+The jumping trajectory is mathematically interpolated to maintain
+continuity between preparation, flight and water entry.
+
+Additional transparent rendering space allows the character and
+splash effects to extend beyond the vessel's original boundaries.
+
+### Water Effects
+
+The splash renderer includes:
+
+- Outward-moving water droplets.
+- White foam highlights.
+- Expanding surface ripples.
+- Underwater bubbles.
+- Brief submersion and resurfacing.
+
+---
+
+## 7. Desert and Underground Exploration
+
+The Desert contains an ancient dinosaur fossil embedded beneath the
+planet's surface.
+
+Unlike the other landmarks, the expedition travels downwards into
+the planet.
+
+The experience combines archaeology, underground exploration,
+mineral discovery and documentation.
+
+### Buried Dinosaur Fossil
+
+The handcrafted fossil includes:
+
+- Large tyrannosaur-inspired skull.
+- Recessed eye sockets.
+- Individual teeth.
+- Lower jaw.
+- Spinal vertebrae.
+- Curved rib cage.
+- Pelvis.
+- Forelimbs.
+- Hind-leg bones.
+- Long skeletal tail.
+- Scattered bone fragments.
+- Irregular sediment coverage.
+
+The fossil remains underground rather than appearing as a skeleton
+standing on the desert surface.
+
+### Excavation
+
+Pressing S or Down Arrow initiates the archaeological expedition.
+
+The character approaches the excavation point, kneels and retrieves
+a shovel.
+
+Dedicated pixel-art poses animate:
+
+- Shovel lifting.
+- Scooping.
+- Sand displacement.
+- Tool handling.
+- Archaeological brushing.
+
+The character switches from a shovel to a smaller brush as the
+excavation progresses.
+
+Sediment coverage decreases progressively, revealing additional
+fossil details.
+
+### Excavation Terrain
+
+The excavation renderer creates a curved recess within the visible
+terrain.
+
+Its geometry uses:
+
+- Progressive excavation depth.
+- An irregular curved profile.
+- Exposed sediment colours.
+- Small embedded stones.
+- An accumulating mound of displaced sand.
+
+The excavation is a scripted visual effect implemented through
+pixel replacement. It is not a general-purpose terrain physics or
+destruction simulation.
+
+### Underground Entrance
+
+After discovering the buried fossil, the character reveals a hidden
+cavern entrance.
+
+The sequence includes:
+
+- Loose sediment collapsing.
+- Small falling rock fragments.
+- Exposure of a dark shaft.
+- Sandstone anchor artwork.
+- Progressive rope deployment.
+
+The cavern remains hidden during ordinary exploration.
+
+### Rope Descent
+
+The character descends using dedicated rope-climbing poses.
+
+The animation includes:
+
+- Alternating hand grips.
+- Bent knees.
+- Climbing boots.
+- Backpack.
+- Harness.
+- Headlamp.
+
+Descent is divided into controlled lowering cycles with brief
+pauses between movements.
+
+The rope and character use a shared entrance position.
+
+The shaft and descent coordinates are designed around the character's
+dimensions and cavern floor position.
+
+### Underground Camera
+
+The camera pans down during rope descent.
+
+The rendered world includes additional vertical coverage beneath
+the normal viewport to accommodate underground exploration.
+
+The visible canvas dimensions remain unchanged.
+
+The underground camera is independent of the Alpine camera.
+
+### The Amber Chamber
+
+The hidden cavern includes:
+
+- Irregular sandstone boundaries.
+- Textured rock surfaces.
+- Hanging stalactites.
+- Mineral formations.
+- Blue and turquoise crystals.
+- Uneven cavern floor.
+- Shallow underground pool.
+- Animated water ripples.
+- Falling water droplets.
+- A large amber specimen.
+- A stylized prehistoric insect preserved inside the amber.
+
+The chamber uses a transparent irregular boundary to integrate with
+the existing planetary crust.
+
+### Amber Examination
+
+After reaching the cavern floor:
+
+1. The character releases the rope.
+2. The character walks towards the amber specimen.
+3. The character kneels.
+4. A magnifying glass appears.
+5. The character examines the preserved insect.
+6. Highlights animate across the amber surface.
+7. The character retrieves a field notebook.
+8. The character records the discovery.
+9. The Articles and Learning Journey dialog opens.
+
+The magnifying glass and notebook have dedicated handcrafted artwork.
+
+The examination coordinates are derived from the chamber geometry.
+
+### Return to the Surface
+
+Pressing W or Up Arrow closes the research journal.
+
+The character:
+
+1. Walks back towards the rope.
+2. Climbs towards the surface.
+3. Returns to the original camera position.
+4. Retrieves the rope.
+5. Begins restoring the excavation.
+
+The interaction waits for the visitor to leave the journal rather
+than automatically returning immediately after the discovery.
+
+### Excavation Restoration
+
+The return sequence combines manual backfilling with natural
+sediment settling.
+
+The implemented restoration includes:
+
+- Independent rope retraction.
+- Four progressive backfilling cycles.
+- Forward-moving sand particles.
+- Closing excavation entrance.
+- Falling sediment.
+- Progressive concealment of the cavern.
+- A surface levelling stage.
+- Temporary disturbed sand artwork.
+- Wind-driven weathering.
+
+The remaining surface marks have a configured five-second lifetime.
+
+Some restoration stages reuse the existing excavation poses.
+A fully simulated soil system is not required for the current
+scripted interaction.
+
+The original dinosaur fossil remains the permanent environmental
+landmark.
+
+---
+
+## 8. Wildlife System
+
+The planet supports 27 unique animal types.
+
+Animals are assigned to environmental categories and have individual
+behaviour configurations.
+
+The wildlife system includes:
+
+- Handcrafted animal sprites.
+- Frame-based movement animations.
+- Habitat-specific behaviour.
+- Land and water movement restrictions.
+- Flying animals.
+- Independent resident movement.
+- Special animal actions.
+- Reduced-motion handling.
+- Resident catalogue.
+- Saved resident data handling.
+
+Examples of animal artwork include:
+
+- Alpine ibex.
+- Snow leopard.
+- Fennec fox.
+- Armadillo.
+- Pigeon.
+- Phoenix.
+
+The scarlet macaw was replaced with a grey urban pigeon.
+
+The pigeon contains separate flight and ground-walking sprite frames,
+including articulated wings, head movement and alternating feet.
+
+Dedicated rooftop landing and urban pecking behaviour remain potential
+future improvements.
+
+### How Animal Behaviours Work
+
+Animal behaviour configurations determine how individual residents
+move and perform their special actions over time.
+
+The animation renderer selects artwork based on the resident's
+movement and behaviour state.
+
+Environmental restrictions prevent water-only or land-only actions
+from being used in incompatible environments.
+
+The wildlife system operates independently of the four primary
+portfolio landmark sequences.
+
+---
+
+## 9. Character Animation System
+
+The explorer uses multiple dedicated sprite collections rather than
+one generic animation for every interaction.
+
+| Animation | Purpose |
+|---|---|
+| Walking | Ordinary land exploration |
+| Swimming | Ocean exploration |
+| Front-facing poses | Emerging from entrances |
+| Rear-facing poses | Entering buildings |
+| Door-reaching poses | Operating doors |
+| Ice-climbing poses | Scaling Everest |
+| Paragliding poses | Flying and landing |
+| Boarding poses | Climbing the boat ladder |
+| Jumping poses | Leaving the vessel |
+| Excavation poses | Shovelling and brushing sediment |
+| Rope-climbing poses | Descending and ascending the cavern |
+| Examination poses | Using a magnifying glass |
+| Notebook poses | Recording discoveries |
+
+Character artwork is drawn using custom pixel primitives.
+
+Dedicated equipment and limb positions are incorporated into the
+corresponding animation frames.
+
+Character movement is interpolated separately from sprite animation,
+allowing movements to be synchronized with actions such as pulling,
+stepping, gripping or jumping.
+
+The design aims to preserve consistent body proportions throughout
+all interactions.
+
+---
+
+## 10. Custom Pixel-Art Rendering Engine
+
+The project uses a custom JavaScript pixel-art engine instead of a
+general-purpose 3D game engine.
+
+### Pixel Buffers
+
+Artwork is represented using indexed-colour pixel buffers.
+
+Each buffer contains:
+
+- Width.
+- Height.
+- Pixel data.
+- Transparent pixel values.
+
+Sprites are constructed using drawing operations including:
+
+- Individual pixels.
+- Rectangles.
+- Lines.
+- Ellipses.
+- Polygons.
+
+These primitives are combined to create buildings, characters,
+animals, machinery, terrain and environmental effects.
+
+### Palette-Based Rendering
+
+Most artwork uses a shared indexed-colour palette.
+
+Palette indices are converted into RGB values for Canvas rendering.
+
+The procedural Alpine sky additionally uses a cached RGB buffer
+to accommodate more detailed astronomical colour variation.
+
+### Radial Object Placement
+
+Environmental objects are positioned by their angular location
+around the planet.
+
+The general placement calculation is:
+
+    x = centreX + radius * sin(relativeAngle)
+    y = centreY - radius * cos(relativeAngle)
+
+The relative angle is calculated from the object's world position
+and the current viewing angle.
+
+Object rotation follows the local planetary orientation.
+
+This enables buildings, trees, mountains, boats and other landmarks
+to remain attached to the curved planetary environment.
+
+### Rendering Anchors
+
+Each sprite can use a specific horizontal and vertical anchor.
+
+Anchors allow objects to retain their position when transparent
+rendering space is added to their buffers.
+
+They are particularly important for:
+
+- Expanded boat buffers.
+- Ladder-climbing animations.
+- Jumping sequences.
+- Mountain foundations.
+- Doorway interactions.
+- Underground chamber placement.
+
+### Rendering Layers
+
+The scene combines multiple rendering stages.
+
+These include:
+
+- Sky.
+- Planet terrain.
+- Urban infrastructure.
+- Environmental objects.
+- Landmark artwork.
+- Lighting.
+- Wildlife.
+- Character animations.
+- Temporary environmental effects.
+- Camera sampling and final Canvas output.
+
+Some landmark animations are composed inside their own local buffers
+before being placed in the main world.
+
+### Sprite Caching
+
+Frequently reused artwork is cached to reduce repeated construction.
+
+Cached sprites must be treated as original artwork.
+
+When a dynamic animation modifies a sprite, an independent working
+buffer is created where needed.
+
+This prevents a previous frame's character, equipment or particles
+from being permanently retained in subsequent frames.
+
+---
+
+## 11. Camera System
+
+The camera supports three primary viewing modes.
+
+### Surface Camera
+
+The ordinary camera displays the explorer near the upper planetary
+surface while the environment rotates.
+
+### Alpine Camera
+
+The Alpine camera pans upwards during climbing and reveals
+additional sky above the original view.
+
+The extended Milky Way buffer supplies the newly visible pixels.
+
+The view returns downwards during paragliding.
+
+### Underground Camera
+
+The underground camera pans down during the cavern descent.
+
+Additional rendering coverage allows lower geological regions and
+the cavern floor to become visible.
+
+The camera returns towards the surface during rope ascent.
+
+### Pixel Preservation
+
+Camera movement uses whole-pixel sampling positions.
+
+This preserves sharp pixel-art rendering without stretching
+individual sprites.
+
+---
+
+## 12. Environmental Effects
+
+The project contains multiple handcrafted and procedural effects.
+
+| Effect | Implementation |
+|---|---|
+| Fountain water | Animated particle trajectories |
+| Foliage | Frame-based pixel variation |
+| Boat sail | Changing fabric geometry |
+| Boat flag | Repeated wind-driven poses |
+| Cabin lantern | Alternating light colours |
+| Waterline foam | Moving surface highlights |
+| Ocean splash | Particle arcs, ripples and bubbles |
+| Summit snow | Wind-driven particles |
+| Mountain clouds | Sparse atmospheric fragments |
+| Milky Way | Cached procedural RGB generation |
+| Shooting stars | Time-based deterministic trajectories |
+| Excavation sand | Tool-associated particle displacement |
+| Rock debris | Falling sediment particles |
+| Underground water | Animated droplets and ripples |
+| Amber reflections | Localized animated highlights |
+| Surface restoration | Progressive backfilling and weathering |
+
+These effects are intended to complement the environment without
+overwhelming the explorer or the portfolio content.
+
+---
+
+## 13. Interaction Architecture
+
+Landmark interactions use explicit state variables and asynchronous
+animation sequences.
+
+A simplified interaction lifecycle is:
+
+    Outside
+       |
+    Approach
+       |
+    Entry animation
+       |
+    Landmark discovery
+       |
+    Portfolio dialog
+       |
+    User chooses to leave
+       |
+    Exit animation
+       |
+    Restore ordinary controls
+
+Individual interaction states determine:
+
+- Character visibility.
+- Sprite selection.
+- Movement restrictions.
+- Door openness.
+- Ladder deployment.
+- Climbing progress.
+- Camera position.
+- Particle effects.
+- Dialog visibility.
+- Environmental restoration.
+
+The application uses a shared animation helper to interpolate
+progress over specified durations.
+
+The scene renderer receives interaction state through rendering
+options rather than controlling portfolio dialog content directly.
+
+This separates visual composition from interaction sequencing.
+
+---
+
+## 14. Content Management
+
+Portfolio information is maintained separately from artwork and
+animation logic.
+
+The current content modules are:
+
+    src/content/about.ts
+    src/content/certifications.ts
+    src/content/projects.ts
+    src/content/articles.ts
+
+| Module | Responsibility |
+|---|---|
+| about.ts | Personal and professional information |
+| certifications.ts | Certification records and credential links |
+| projects.ts | Project descriptions, technologies and repositories |
+| articles.ts | Articles, learning notes and supporting images |
+
+The content architecture allows portfolio information to be
+updated without modifying the graphics engine.
+
+A browser-based publishing interface has not yet been implemented.
+
+Professional content population and presentation refinement remain
+future development tasks.
+
+---
+
+## 15. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| TypeScript | Application state, interaction logic and content models |
+| JavaScript | Pixel-art engine and procedural artwork |
+| HTML | Canvas, controls and portfolio dialogs |
+| CSS | Interface styling and presentation |
+| Canvas API | Final pixel rendering |
+| Vite | Development server and production bundling |
+| Node.js | Development environment and automated tests |
+| npm | Dependency management and build commands |
+| Git | Version control |
+| GitHub | Source repository |
+| GitHub Codespaces | Browser-based development environment |
+
+The world is not built using Three.js, Unity or Unreal Engine.
+
+The visual system is based on custom pixel-art rendering and
+mathematical transformations.
+
+---
+
+## 16. Project Structure
+
+The following is an overview of the principal source modules.
+
+    planet-portfolio/
+    |
+    |-- index.html
+    |-- README.md
+    |
+    |-- src/
+    |   |-- main.ts
+    |   |-- style.css
+    |   |
+    |   |-- content/
+    |   |   |-- about.ts
+    |   |   |-- certifications.ts
+    |   |   |-- projects.ts
+    |   |   |-- articles.ts
+    |   |
+    |   |-- planet-art/
+    |       |-- engine.js
+    |       |-- scene.js
+    |       |-- scene.d.ts
+    |       |-- objects.js
+    |       |
+    |       |-- character.js
+    |       |-- doorway-character.js
+    |       |-- climbing-character.js
+    |       |-- boarding-character.js
+    |       |
+    |       |-- modern-city.js
+    |       |-- modern-house.js
+    |       |-- modern-garden.js
+    |       |-- modern-street.js
+    |       |-- house-interaction.js
+    |       |
+    |       |-- iconic-mountains.js
+    |       |-- mountain-interaction.js
+    |       |-- paraglider.js
+    |       |-- landed-canopy.js
+    |       |-- alpine-sky.js
+    |       |-- alpine-atmosphere.js
+    |       |-- celestial-effects.js
+    |       |
+    |       |-- expedition-boat.js
+    |       |-- boat-cabin.js
+    |       |-- boat-jump.js
+    |       |
+    |       |-- dinosaur-fossil.js
+    |       |-- excavation-character.js
+    |       |-- excavation-terrain.js
+    |       |-- amber-chamber.js
+    |       |-- chamber-entrance.js
+    |       |-- cavern-character.js
+    |       |-- amber-examination.js
+    |       |-- excavation-restoration.js
+    |       |
+    |       |-- wildlife.js
+    |       |-- extended-animals.js
+    |       |-- animal-behaviour.js
+    |       |-- pigeon.js
+    |
+    |-- tests/
+
+Additional supporting files, declaration files and retained earlier
+artwork modules may also be present in the repository.
+
+---
+
+## 17. Installation and Development
+
+### Requirements
+
+- Node.js
+- npm
+- Git
+- A modern web browser
+
+### Clone the Repository
+
+    git clone https://github.com/0xkvyk/planet-portfolio.git
+    cd planet-portfolio
+
+### Install Dependencies
 
     npm install
-    npm run dev
 
-<!-- ANIMAL_ECOSYSTEM_START -->
+### Start the Development Server
 
-## Animal Ecosystem
+    npm run dev -- --host 0.0.0.0
 
-The planet is inhabited by animals introduced by visitors. Each animal
-has its own pixel-art appearance, habitat, movement pattern and
-animation behaviour.
+The Vite development server normally uses port 5173.
 
-Visitors can choose their favourite animal when entering the portfolio.
-The animal arrives in its assigned habitat and becomes part of the
-living world.
+When using GitHub Codespaces, open the forwarded development port
+through the Ports panel.
 
-### Ecosystem Overview
+### Production Build
 
-- 27 available animal types, including real and mythical creatures.
-- A maximum of 50 active animals.
-- The oldest resident is replaced when the population reaches capacity
-  and a new animal arrives.
-- Hand-coded pixel artwork using a shared colour palette.
-- Habitat-specific movement and animation.
-- Browser-based persistence across page refreshes.
-- No external animal image assets or runtime AI generation.
-- Shared global persistence and a permanent historical archive are
-  planned for a future release.
+    npm run build
 
-### City Animals
+The production output is generated in the dist directory.
 
-City animals roam the city quadrant and turn back near its boundaries.
+### Preview the Production Build
 
-| Animal | Artwork | Movement and actions |
-|---|---|---|
-| Cat | Rounded feline body, pointed ears and curled tail | Walks across the city with a gentle bob |
-| Dog | Floppy ears, warm fur and distinct muzzle | Roams the city streets |
-| Rabbit | Long ears, compact body and short tail | Moves across the city with a gentle bob |
-| Guinea pig | Rounded body, cream markings and tiny paws | Roams close to the ground |
+    npm run preview -- --host 0.0.0.0
 
-### Alpine Animals
+---
 
-Alpine animals explore the mountain quadrant, reversing direction
-near its boundaries.
+## 18. Automated Testing
 
-| Animal | Artwork | Movement and actions |
-|---|---|---|
-| Fox | Orange coat and bushy cream-tipped tail | Roams the alpine terrain |
-| Panda | Black-and-white coat and rounded ears | Roams the alpine terrain |
-| Tiger | Orange coat, dark stripes and muscular body | Alternating walking frames |
-| Leopard | Lean body, rosettes and curved tail | Alternating walking frames |
-| Alpine ibex | Curved horns, beard, layered fur and hooves | Animated walking strides |
-| Snow leopard | Pale coat, dark rosettes and thick curved tail | Animated walking strides and tail sway |
+The project uses the built-in Node.js test runner.
 
-### Desert Animals
+Run all tests using:
 
-Desert animals travel across the sandy quadrant without entering
-the neighbouring ocean.
+    node --test tests/*.test.mjs
 
-| Animal | Artwork | Movement and actions |
-|---|---|---|
-| Camel | Two humps, long neck and sandy coat | Roams across the desert |
-| Kangaroo | Strong hind legs, small forearms and thick tail | Hopping movement |
-| Fennec fox | Oversized ears, cream fur and fluffy tail | Alternating footsteps, ear movement and tail sway |
-| Armadillo | Segmented armour, pointed muzzle and small claws | Walking frames and periodic curled poses |
+Run TypeScript compilation and production bundling using:
 
-### Marine Animals
+    npm run build
 
-Marine animals travel across nearly the entire ocean quadrant,
-between 183 and 267 degrees around the planet.
+### Test Coverage Areas
 
-They change swimming depth, reverse direction near the coast and
-remain within the ocean boundaries.
+- Animal catalogue uniqueness.
+- Individual wildlife behaviour configurations.
+- Habitat restrictions.
+- Reduced-motion behaviour.
+- Walking and swimming animation frames.
+- Climbing pose variations.
+- Boat geometry.
+- Rope ladder deployment.
+- Boarding route continuity.
+- Jump trajectory continuity.
+- Mountain artwork.
+- Independent mountain rendering buffers.
+- Paragliding coordinates.
+- Canopy deployment and detachment.
+- Excavation depth and boundaries.
+- Cavern artwork.
+- Rope descent geometry.
+- Amber examination.
+- Backfilling progression.
+- Environment-specific artwork.
+- Modern garden animation.
+- Urban roadway boundaries.
+- Palette validity.
+- Procedural sky generation.
+- Deterministic shooting-star behaviour.
+- Distinct rendering across all four biomes.
 
-| Animal | Artwork | Movement and actions |
-|---|---|---|
-| Blue whale | Large streamlined marine body | Coast-to-coast swimming and changing depth |
-| Orca | Distinct black-and-white markings | Coast-to-coast swimming and changing depth |
-| Octopus | Rounded shaded mantle, eight arms and suction-cup details | Animated arms, swimming and changing depth |
-| Clownfish | Orange body and contrasting pale bands | Coast-to-coast swimming and changing depth |
+### Verified Development Checkpoint
 
-### Coastal Animals
+The following results were recorded at commit 6a3c058:
 
-Coastal animals can travel between the adjoining land and ocean.
-Their routes extend from 150 to 265 degrees around the planet.
-
-The renderer distinguishes between land and water based on each
-animal's position.
-
-| Animal | On land | In water |
-|---|---|---|
-| Otter | Low walking posture and alternating paws | Horizontal swimming pose with paddling movements |
-| Penguin | Upright body and stepping animation | Streamlined horizontal pose with moving flippers |
-| Sea turtle | Low crawling posture | Swimming pose with animated flippers |
-| Walrus | Existing approved artwork moves across land | Existing artwork moves underwater |
-
-The walrus retains its original artwork. Dedicated walrus animation
-frames and more natural shoreline transitions are future improvements.
-
-### Flying Animals
-
-Large flying creatures travel around the planet through the sky.
-Smaller insects are assigned to the city airspace.
-
-| Animal | Artwork | Movement and actions |
-|---|---|---|
-| Butterfly | Patterned orange wings and thin body | Wing animation while flying above the city |
-| Bee | Golden striped abdomen, antennae and pale wings | Wing animation while flying above the city |
-| Dragon | Horned mythical creature with wings and a tail | Circles the planet with four wing poses |
-| Scarlet macaw | Scarlet body, golden shoulders and blue feathers | Circles the planet with four wingbeat poses |
-| Phoenix | Golden wings, feather crest and flowing tail | Circles the planet with animated wings, tail feathers and embers |
-
-### Rendering and Animation
-
-Animal artwork is drawn directly in code using pixel buffers,
-polygons, ellipses, lines and individual pixel placement.
-
-The rendering system includes:
-
-- A shared 24-colour palette.
-- Native-resolution pixel drawing.
-- Nearest-neighbour sprite resizing.
-- Cached sprite frames where supported.
-- An animal display scale of approximately 85 percent.
-- Direction-aware sprite flipping.
-- Time-based habitat movement.
-- Environment-specific animation poses for coastal animals.
-- Reduced-motion support.
-
-### Source Files
-
-| File | Responsibility |
+| Metric | Result |
 |---|---|
-| `src/planet-art/engine.js` | Pixel drawing, buffers and sprite composition |
-| `src/planet-art/scene.js` | Planet terrain, biomes, scenery and character |
-| `src/planet-art/animals.js` | Original animal sprites |
-| `src/planet-art/wildlife.js` | Animal catalogue, spawning, routes and behaviour |
-| `src/planet-art/extended-animals.js` | Six additional handcrafted animated animals |
-| `src/main.ts` | Visitor input, movement controls and browser persistence |
-| `tests/planet-renderer.test.mjs` | Four-biome rendering checks |
-| `tests/extended-animals.test.mjs` | Additional animal sprite and animation checks |
+| Automated tests | 109 passed |
+| Failed tests | 0 |
+| Production build | Successful |
+| Reported Vite build duration | 137 ms |
+| JavaScript bundle | 113.04 KB |
+| Gzipped JavaScript bundle | 39.31 KB |
+| Animal catalogue | 27 unique animal types |
 
-### Future Ecosystem Improvements
+These are recorded development results, not continuously updated
+production metrics.
 
-- Persistent shared population across all visitors.
-- Permanent historical animal archive.
-- More natural shoreline transitions and splashes.
-- Species-specific travel speeds and resting behaviour.
-- Improved walking and swimming animation for existing animals.
-- Additional handcrafted animals following visual quality checks.
-- AI-assisted generation for creatures outside the built-in catalogue.
+The test suite includes retained artwork tests from previous City
+design iterations.
 
-<!-- ANIMAL_ECOSYSTEM_END -->
+Automated artwork and geometry tests do not replace full browser
+interaction testing or visual verification.
+
+---
+
+## 19. Engineering Challenges and Solutions
+
+### Character Levitation During Entrances
+
+Early doorway animations relied too heavily on vertical screen-space
+movement.
+
+The implementation evolved towards dedicated entrance poses,
+local doorway coordinates and architectural clipping.
+
+### Mountain Climbing Overshoot
+
+An earlier climbing route contained a waypoint above the final
+destination.
+
+The route was corrected to use progressively ascending coordinates.
+
+This prevents unintended downward correction near the summit.
+
+### Cached Artwork Contamination
+
+Rendering animated characters onto a cached mountain sprite caused
+previous animation frames to accumulate.
+
+Independent rendering buffers were introduced to protect cached
+mountain artwork.
+
+Regression tests verify that subsequent mountain sprites are not
+contaminated by modifications to earlier frames.
+
+### Floating Mountain Foundations
+
+Wide mountain sprites originally used flat bases above a curved
+planetary surface.
+
+Curvature-aware foundation extensions were introduced while
+preserving the original mountain anchors.
+
+### Boat and Ladder Alignment
+
+Additional transparent sprite space was introduced to accommodate
+the ladder and submerged swimmer.
+
+Explicit anchors prevent the vessel from moving unexpectedly as
+its rendering buffer changes dimensions.
+
+### Camera Boundary Clipping
+
+Vertical camera movement originally exposed areas outside the
+existing render buffer.
+
+Additional underground rendering coverage and a separately generated
+extended Alpine sky were introduced to improve camera coverage.
+
+### Environmental Continuity
+
+Temporary objects such as the detached paraglider canopy and
+restored excavation marks use independent lifetime information.
+
+This allows environmental details to remain temporarily visible
+after the character resumes exploration.
+
+### Visual Composition
+
+Earlier City designs contained too many overlapping buildings.
+
+The architecture was simplified into a modern residential area,
+open landscaped spaces and grouped downtown towers.
+
+This established a design principle of quality over quantity.
+
+---
+
+## 20. Design Principles
+
+- Handcrafted pixel artwork.
+- Creative interaction with practical purpose.
+- Consistent character proportions.
+- Distinct identities for each environment.
+- Natural environmental integration.
+- Restrained visual effects.
+- Maintainable portfolio content.
+- Independent animation states.
+- Reusable rendering primitives.
+- Deterministic procedural generation where appropriate.
+- Automated regression testing.
+- Incremental version control.
+
+The interactive world is intended to encourage exploration without
+making professional information unnecessarily difficult to access.
+
+---
+
+## 21. Development Status
+
+### Implemented
+
+- Custom planetary rendering engine.
+- Four environmental biomes.
+- Walking and swimming.
+- Wildlife catalogue and behaviour system.
+- Modern City architecture.
+- Interactive modern residence.
+- Landscaped garden and fountain.
+- Curved pavement and downtown roadway.
+- Iconic mountain artwork.
+- Technical Everest climbing.
+- Certifications popup.
+- Paragliding and detachable canopy.
+- Upward camera and procedural Milky Way.
+- Summit atmospheric effects.
+- Shooting-star animation.
+- Detailed expedition vessel.
+- Rope ladder boarding.
+- Captain's cabin interaction.
+- Projects popup.
+- Jumping overboard and water effects.
+- Underground dinosaur fossil.
+- Archaeological excavation.
+- Hidden amber chamber.
+- Rope descent and ascent.
+- Underground camera.
+- Amber examination and research notebook.
+- Articles and Learning Journey popup.
+- Excavation restoration.
+- Separate portfolio content modules.
+- Automated tests.
+
+### Deferred or Pending
+
+- Performance profiling and optimization.
+- Completed professional portfolio content.
+- Populated certification collection.
+- Detailed project case studies.
+- Published articles and learning milestones.
+- Browser-based content editor.
+- Animated downtown traffic.
+- Additional pigeon ground behaviours.
+- Comprehensive mobile controls and responsive testing.
+- Full accessibility review.
+- Complete browser-based regression testing.
+- Removal of remaining obsolete artwork modules.
+- Production deployment and final presentation.
+
+---
+
+## 22. Future Improvements
+
+Future development will prioritize the quality and usability of
+existing features rather than adding unnecessary environmental
+complexity.
+
+Planned areas include:
+
+- Professional content presentation.
+- Easier content maintenance.
+- Mobile-friendly navigation.
+- Direct access to portfolio information.
+- Accessibility enhancements.
+- Performance profiling.
+- Rendering efficiency.
+- Animation consistency.
+- State-transition reliability.
+- Comprehensive integration testing.
+- Production deployment.
+
+---
+
+## Author
+
+Kevin Law
+
+GitHub: https://github.com/0xkvyk
+
+Repository: https://github.com/0xkvyk/planet-portfolio
+

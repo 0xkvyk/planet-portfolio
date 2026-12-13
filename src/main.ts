@@ -1,3 +1,4 @@
+import { performanceMonitor } from './performance-monitor'
 import { meteorState, celestialPixel } from './planet-art/celestial-effects.js'
 import { createAlpineSky } from './planet-art/alpine-sky.js'
 import { articles } from './content/articles'
@@ -240,6 +241,16 @@ function readAlpineSky(
 
 
 function draw() {
+  const started = performanceMonitor.begin()
+
+  try {
+    renderPlanetFrame()
+  } finally {
+    performanceMonitor.end(started)
+  }
+}
+
+function renderPlanetFrame() {
   fossilPrompt.hidden =
     !nearFossil() ||
     fossilState !== 'outside' ||
@@ -1540,3 +1551,7 @@ articlesDialog.addEventListener('keydown', event => {
     closeArticlesJournal()
   }
 })
+
+
+// Initialize optional developer diagnostics.
+performanceMonitor.initialize(canvas)

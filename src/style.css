@@ -446,3 +446,27 @@ body.exploring-underground #fossil-prompt {
   color: #fff0c2;
   font-family: monospace;
 }
+
+/* Developer performance diagnostics */
+
+#performance-monitor {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  padding: 16px;
+  min-width: 245px;
+  background: rgba(5, 10, 17, 0.94);
+  border: 1px solid #435268;
+  border-left: 3px solid #75d6a0;
+  border-radius: 6px;
+  color: #d5f5e3;
+  font: 12px/1.7 monospace;
+  white-space: pre;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+#performance-monitor[hidden] {
+  display: none;
+}
