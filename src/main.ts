@@ -1,3 +1,22 @@
+import { createBubbleTrail } from './planet-art/cannonball-bubbles.js'
+import {
+  createCannonballMotion
+} from './planet-art/cannonball-motion.js'
+
+import type {
+  CannonballMotionState
+} from './planet-art/cannonball-motion.js'
+
+import {
+  createDiveCamera
+} from './planet-art/cannonball-camera.js'
+
+import {
+  airborneHeight,
+  waterSurfaceOffset,
+  isSwimmingAngle
+} from './planet-art/character-jump.js'
+
 import { createResidentTransitions } from './planet-art/resident-transitions.js'
 import type { PlanetStatistics } from './services/planet-residents'
 
@@ -81,6 +100,38 @@ const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
 const residents: Resident[] = []
+
+let characterJumpHeight = 0
+
+let characterJumpPose = 'airborne'
+let characterTuck = 0
+
+let cannonballActive = false
+
+let diveMotion: ReturnType<
+  typeof createCannonballMotion
+> | null = null
+
+let diveState: CannonballMotionState | null = null
+
+const diveCamera = createDiveCamera()
+const diveBubbles = createBubbleTrail()
+let lastBubbleUpdate = performance.now()
+
+let diveCameraOffset = 0
+let diveStartAngle = 0
+let diveDirection = 1
+let cannonballElapsed = 0
+let cannonballDepth = 0
+
+let cannonballImpact: {
+  angle: number
+  born: number
+  strength: number
+} | null = null
+let characterJumping = false
+let characterJumpFrame = 0
+
 
 const residentTransitions =
   createResidentTransitions(catalogue)
@@ -370,7 +421,28 @@ function renderPlanetFrame() {
     houseState !== 'outside' || distance > 3.5
 
   lastDraw = performance.now()
+  const bubbleNow = performance.now()
+
+  diveBubbles.update(
+    Math.min(0.1, (bubbleNow - lastBubbleUpdate) / 1000),
+    angle,
+    diveState?.depth ?? 0,
+    cannonballActive && !reduced
+  )
+
+  lastBubbleUpdate = bubbleNow
+
   const pixels = frame(deg(angle), {
+    diveBubbles: diveBubbles.snapshot(),
+    characterJumpHeight,
+    characterJumping,
+    characterJumpPose,
+    characterTuck,
+    cannonballActive,
+    diveState,
+    cannonballElapsed,
+    cannonballDepth,
+    cannonballImpact,
     t: angle / 24,
     swimHeadLeft,
     residents: residentTransitions.getRenderableResidents(
@@ -431,7 +503,9 @@ function renderPlanetFrame() {
       : null
 
   const cameraOffsetY =
-    undergroundCameraOffset() - mountainPan
+    undergroundCameraOffset() -
+    mountainPan +
+    Math.round(diveCameraOffset)
 
   document.body.classList.toggle(
     'exploring-alpine',
@@ -506,6 +580,7 @@ function renderPlanetFrame() {
 }
 
 function go(next: number, direction = 0) {
+  if (cannonballActive) return
   if (fossilState !== 'outside') return
   if (
     boatBusy ||
@@ -959,6 +1034,8 @@ function animateHouse(
 }
 
 async function enterHouse() {
+  if (characterJumping) return
+
   const distance = Math.abs(
     ((angle - houseTarget + 540) % 360) - 180
   )
@@ -1139,6 +1216,8 @@ for (const cert of certifications) {
 }
 
 async function climbMountain() {
+  if (characterJumping) return
+
   const distance = Math.abs(
     ((angle - mountainTarget + 540) % 360) - 180
   )
@@ -1261,6 +1340,8 @@ draw()
 
 
 async function deployBoatLadder() {
+  if (characterJumping) return
+
   if (
     boatBusy ||
     (!boatOnDeck && !nearBoatLadder()) ||
@@ -1521,6 +1602,8 @@ projectsDialog.addEventListener('keydown', event => {
 
 
 async function excavateFossil() {
+  if (characterJumping) return
+
   if (
     fossilState !== 'outside' ||
     !nearFossil() ||
@@ -2976,3 +3059,280 @@ systemMotion.addEventListener('change', () => {
 
 motionControl.append(motionLabel, motionSelect)
 document.body.append(motionControl)
+
+
+// Spacebar jumping uses an independent animation clock.
+
+
+function canContinueCharacterJump() {
+  return (
+    canTravel() &&
+    !document.hidden &&
+    !document.querySelector('dialog[open]')
+  )
+}
+
+function canCharacterJump() {
+  return (
+    canContinueCharacterJump() &&
+    !isSwimmingAngle(angle)
+  )
+}
+
+function cancelCharacterJump() {
+  cancelAnimationFrame(characterJumpFrame)
+
+  characterJumpFrame = 0
+  characterJumpHeight = 0
+  characterTuck = 0
+  characterJumping = false
+  characterJumpPose = 'airborne'
+  cannonballActive = false
+  cannonballElapsed = 0
+  cannonballDepth = 0
+  diveMotion = null
+  diveState = null
+  diveCamera.reset()
+  diveCameraOffset = 0
+}
+
+function startCharacterJump() {
+  if (characterJumping || !canCharacterJump()) return
+
+  cancelQueuedDestination()
+
+  if (travelTarget !== null) {
+    stopMoving()
+  }
+
+  characterJumping = true
+  characterJumpPose = 'takeoff'
+  characterTuck = 0
+
+  const started = performance.now()
+  let previousJumpFrame = started
+
+  function tick(now: number) {
+    if (!canContinueCharacterJump()) {
+      cancelCharacterJump()
+      draw()
+      return
+    }
+
+
+    const dt = Math.min(
+      0.05,
+      Math.max(0, (now - previousJumpFrame) / 1000)
+    )
+
+    previousJumpFrame = now
+
+    if (cannonballActive && diveMotion) {
+      diveState = diveMotion.update(dt)
+
+      cannonballElapsed = diveState.elapsed * 1000
+
+      // Convert underwater travel from pixels to world degrees.
+      const travel =
+        diveState.horizontal / 255 * 180 / Math.PI
+
+      const nextAngle =
+        diveStartAngle + travel * diveDirection
+
+      // Keep the swimmer within the ocean during recovery.
+      if (isSwimmingAngle(nextAngle)) {
+        angle = ((nextAngle % 360) + 360) % 360
+      }
+
+      diveCameraOffset = diveCamera.update(
+        dt,
+        diveState.depth,
+        reduced
+      )
+
+      if (diveState.finished) {
+        cannonballActive = false
+        characterJumping = false
+        characterJumpHeight = 0
+
+        function finishCamera(now: number) {
+          const seconds = Math.min(
+            0.05,
+            Math.max(0, (now - previousJumpFrame) / 1000)
+          )
+
+          previousJumpFrame = now
+
+          diveCameraOffset = diveCamera.update(
+            seconds,
+            0,
+            reduced
+          )
+
+          draw()
+
+          if (diveCameraOffset > 0) {
+            characterJumpFrame =
+              requestAnimationFrame(finishCamera)
+          } else {
+            cancelCharacterJump()
+            draw()
+          }
+        }
+
+        characterJumpFrame =
+          requestAnimationFrame(finishCamera)
+
+        return
+      }
+
+      draw()
+
+      characterJumpFrame = requestAnimationFrame(tick)
+      return
+    }
+
+    const elapsed = Math.max(0, now - started)
+    const height = airborneHeight(elapsed)
+
+    const water = isSwimmingAngle(angle)
+    const surface = -waterSurfaceOffset(angle)
+
+    const direction =
+      Number(rightKeys.some(key => held.has(key))) -
+      Number(leftKeys.some(key => held.has(key)))
+
+    // Estimate the landing location using the existing travel speed.
+    const remaining = Math.max(0, 700 - elapsed) / 1000
+
+    const predictedAngle =
+      angle + direction * 65 * remaining
+
+    const approachingWater =
+      water || isSwimmingAngle(predictedAngle)
+
+    const targetTuck = approachingWater && elapsed > 100
+      ? 1
+      : 0
+
+    characterTuck +=
+      (targetTuck - characterTuck) *
+      (1 - Math.exp(-12 * dt))
+
+
+    if (elapsed < 100) {
+      characterJumpPose = 'takeoff'
+    } else if (approachingWater) {
+      characterJumpPose = elapsed < 260
+        ? 'preparing'
+        : 'cannonball'
+    } else {
+      characterJumpPose = 'airborne'
+    }
+
+    characterJumpHeight = height
+
+    // Water entry occurs only during descent at surface contact.
+    if (water && elapsed >= 325 && height <= surface) {
+      cannonballActive = true
+      cannonballElapsed = 0
+      characterJumpPose = 'cannonball'
+      characterJumpHeight = surface
+
+      diveStartAngle = angle
+      diveDirection = swimHeadLeft ? -1 : 1
+
+      // Use a conservative depth near the coastline.
+      const normalized = ((angle % 360) + 360) % 360
+
+      const shoreDistance = Math.max(
+        0,
+        Math.min(normalized - 180, 270 - normalized)
+      )
+
+      // Conservative clearance near the shoreline.
+      // The existing ocean has no explicit seabed collision mesh.
+      cannonballDepth = Math.min(
+        45,
+        Math.max(10, shoreDistance * 3)
+      )
+
+      // Derivative of the current parabolic jump trajectory.
+      const progress = elapsed / 650
+
+      const downwardVelocity =
+        Math.max(0, 4 * 24 / 0.65 * (2 * progress - 1))
+
+      diveMotion = createCannonballMotion({
+        impactVelocity: downwardVelocity,
+        horizontalVelocity: direction ? 36 : 0,
+        availableDepth: cannonballDepth
+      })
+
+      diveState = diveMotion.snapshot()
+
+      cannonballImpact = {
+        angle,
+        born: Date.now(),
+        strength: diveState.impactStrength *
+          Math.min(1, cannonballDepth / 50)
+      }
+
+      stopMoving()
+
+    } else if (!water && elapsed >= 325 && height <= surface) {
+      cancelCharacterJump()
+      draw()
+      return
+    }
+
+    draw()
+
+    characterJumpFrame = requestAnimationFrame(tick)
+  }
+
+  characterJumpFrame = requestAnimationFrame(tick)
+}
+
+window.addEventListener('keydown', event => {
+  if (event.code !== 'Space') return
+
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey
+  ) return
+
+  // Preserve normal keyboard accessibility for interface controls.
+  if (
+    event.target instanceof HTMLElement &&
+    (
+      event.target.isContentEditable ||
+      event.target.closest(
+        'input, textarea, select, button, a, [role="button"]'
+      )
+    )
+  ) return
+
+  if (document.querySelector('dialog[open]')) return
+
+  event.preventDefault()
+
+  if (event.repeat) return
+  if (!canCharacterJump()) return
+
+  dismissPlanetWelcome()
+  startCharacterJump()
+})
+
+window.addEventListener('blur', () => {
+  cancelCharacterJump()
+})
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    cancelCharacterJump()
+  }
+})

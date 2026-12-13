@@ -177,3 +177,172 @@ export function characterSprite(wet, moving, frame) {
   cache.set(key, sprite)
   return sprite
 }
+
+
+// Dedicated jumping poses preserve the original character identity.
+
+const jumpPoses = {
+  anticipation: [
+    '..............',
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '...bbgggg.....',
+    '..bybgllgg....',
+    '..bbbgllgga...',
+    '...bbgggg.a...',
+    '....ddddd.....',
+    '...ddddddd....',
+    '..ddd...ddd...',
+    '..kkk...kkk...',
+    '..............',
+  ],
+
+  takeoff: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah.a.',
+    '...haaaakaa.a.',
+    '....aaaaaa.a..',
+    '.....acca.a...',
+    '...bbgggga....',
+    '..bybgllgg....',
+    '..bbbgllgg....',
+    '...bbgggg.....',
+    '....ddddd.....',
+    '....dd.dd.....',
+    '...dd...dd....',
+    '..ddd...ddd...',
+    '..kk....kkk...',
+    '..............',
+  ],
+
+  airborne: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '..abbggggaa...',
+    '.a.bybgllgg.a.',
+    '...bbgllgg....',
+    '...bbgggg.....',
+    '....ddddd.....',
+    '...ddd.ddd....',
+    '..ddd...ddd...',
+    '..kk.....kk...',
+    '..............',
+    '..............',
+  ],
+
+  preparing: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '...bbgggg.....',
+    '..bybgllgga...',
+    '..bbbgllgdd...',
+    '...bbgggddd...',
+    '...dddddadd...',
+    '...ddddddd....',
+    '....dd.kkk....',
+    '...kkk........',
+    '..............',
+    '..............',
+  ],
+
+  cannonball: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '...bbggdd.....',
+    '..bybgdddd....',
+    '..bbbdddddd...',
+    '...bbaadddd...',
+    '...baaaaadd...',
+    '....ddddddd...',
+    '.....dd.kkk...',
+    '....kkk.......',
+    '..............',
+    '..............',
+  ],
+
+  recovery: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '...bbgggg.a...',
+    '..bybgllgga...',
+    '..bbbgllgg....',
+    '...bbgggdd....',
+    '....ddddddd...',
+    '....ddd..kk...',
+    '...ddd........',
+    '...kkk........',
+    '..............',
+    '..............',
+  ],
+
+  resurfacing: [
+    '..............',
+    '.....hhhh.....',
+    '....hhhhhh....',
+    '...hhbbhhhh...',
+    '...hhaaaaah...',
+    '...haaaakaa...',
+    '....aaaaaa....',
+    '.....acca.....',
+    '..abbgggga....',
+    '.a.bybgllgga..',
+    '...bbgllgg....',
+    '...bbgggg.....',
+    '....ddddd.....',
+    '....dd.dd.....',
+    '...dd...dd....',
+    '..kk.....kk...',
+    '..............',
+    '..............',
+  ],
+}
+
+const jumpSpriteCache = new Map()
+
+export function jumpingCharacterSprite(pose) {
+  const selected = Object.hasOwn(jumpPoses, pose)
+    ? pose
+    : 'airborne'
+
+  if (!jumpSpriteCache.has(selected)) {
+    jumpSpriteCache.set(
+      selected,
+      drawPixels(jumpPoses[selected], 14, 18)
+    )
+  }
+
+  return jumpSpriteCache.get(selected)
+}

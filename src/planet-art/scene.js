@@ -1,3 +1,21 @@
+import { paintBubbleTrail } from './cannonball-bubbles.js'
+import {
+  paintArticulatedCannonball
+} from './cannonball-pose.js'
+
+import {
+  paintWaterDisplacement,
+  waterDisplacement
+} from './cannonball-displacement.js'
+
+import { jumpingCharacterSprite } from './character.js'
+import { paintCannonballCharacter } from './cannonball-character.js'
+import {
+  paintCannonballSplash,
+  paintCannonballBubbles
+} from './cannonball-water.js'
+import { cannonballState } from './cannonball.js'
+
 import { paintSummitSnow, paintAlpineClouds } from './alpine-atmosphere.js'
 import { iconicMountain, groundedMountain } from './iconic-mountains.js'
 import { paintModernStreet } from './modern-street.js'
@@ -49,7 +67,39 @@ function sky(B) {
 function planet(B, p, opt) {
   for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) {
     const dx = x + 0.5 - CX, dy = y + 0.5 - CY, d = Math.hypot(dx, dy), ang = norm(Math.atan2(dx, -dy) + p), zone = Math.floor(ang / (Math.PI / 2)) % 4
-    const off = WATER * wetAt(ang), e = R - d - off
+    let off = WATER * wetAt(ang)
+
+    if (
+      opt.cannonballImpact &&
+      !opt.reduced &&
+      wetAt(ang) > 0.5
+    ) {
+      const impact = opt.cannonballImpact
+
+      const elapsed =
+        (opt.now || Date.now()) - impact.born
+
+      const distance =
+        wrap(ang - deg(impact.angle)) * R
+
+      if (
+        elapsed >= 0 &&
+        elapsed < 3000 &&
+        Math.abs(distance) < 145
+      ) {
+        const shoreline = sm(
+          (wetAt(ang) - 0.5) * 2
+        )
+
+        off += waterDisplacement(
+          distance,
+          elapsed,
+          impact.strength
+        ) * shoreline
+      }
+    }
+
+    const e = R - d - off
     if (e < -6) continue
     if (e < 0) { const f = (e + 6) / 6; if (bay(x, y) < f * 0.9) B.set(x, y, N.dusk); else if (bay(x, y) < f * 1.2 && e > -3) B.set(x, y, N.band); continue }
     const u = (ang % (Math.PI / 2)) / (Math.PI / 2), bw = 0.11
@@ -328,7 +378,13 @@ function frame(p, opt) {
     ? 0
     : (opt.characterFrame || 0)
 
-  const person = characterSprite(
+  const airborne =
+    opt.characterJumping === true &&
+    opt.cannonballActive !== true
+
+  const person = airborne
+    ? jumpingCharacterSprite(opt.characterJumpPose)
+    : characterSprite(
     swimming,
     moving,
     characterFrame
@@ -338,7 +394,7 @@ function frame(p, opt) {
     ? Math.round(Math.sin(characterFrame * 0.4) * 2)
     : 0
 
-  if (!opt.characterInside &&
+  if (!airborne && !opt.cannonballActive && !opt.characterInside &&
       !opt.houseTransition &&
       !opt.mountainActive
       && !opt.boatBoarding
@@ -348,14 +404,177 @@ function frame(p, opt) {
     B,
     person,
     CX,
-    wy + (swimming ? 9 + floatBob : 0),
+    (airborne
+      ? CY - R - (opt.characterJumpHeight || 0)
+      : wy + (swimming ? 9 + floatBob : 0)),
     0,
     {
       ax: person.w / 2,
-      ay: swimming ? 8 : person.h - 1,
+      ay: swimming && !airborne ? 8 : person.h - 1,
       flip: opt.swimHeadLeft === true
     }
   )
+
+
+
+  // Continuous airborne cannonball rendering.
+  if (
+    airborne &&
+    !opt.characterInside &&
+    !opt.houseTransition &&
+    !opt.mountainActive &&
+    !opt.boatBoarding &&
+    !opt.boatOnDeck &&
+    !opt.boatJumping &&
+    !opt.fossilActive
+  ) {
+    const tuck = Math.max(
+      0,
+      Math.min(1, opt.characterTuck || 0)
+    )
+
+    const facingLeft = opt.swimHeadLeft === true
+
+    if (tuck < 0.01) {
+      // Preserve the original normal jumping artwork.
+      blit(
+        B,
+        person,
+        CX,
+        CY - R - (opt.characterJumpHeight || 0),
+        0,
+        {
+          ax: person.w / 2,
+          ay: person.h - 1,
+          flip: facingLeft
+        }
+      )
+    } else {
+      paintArticulatedCannonball(
+        B,
+        CX,
+        CY - R -
+          (opt.characterJumpHeight || 0) - 8,
+        {
+          tuck,
+          launch: 0,
+          rotation:
+            tuck * 0.3 * (facingLeft ? -1 : 1),
+          facingLeft
+        }
+      )
+    }
+  }
+
+  // Physics and character anatomy share the same motion state.
+  if (opt.cannonballActive && opt.diveState) {
+    const state = opt.diveState
+
+    const facingLeft = opt.swimHeadLeft === true
+
+    const target = {
+      set(x, y, colour) {
+        // Preserve air-exposed pixels and shade submerged pixels.
+        if (y >= wy) {
+          const depth = y - wy
+          const tint = Math.min(0.65, depth / 120)
+
+          if (bay(Math.floor(x), Math.floor(y)) < tint) {
+            colour = colour === N.skin || colour === N.core
+              ? N.oL
+              : colour === N.space
+                ? N.oD
+                : N.oM
+          }
+        }
+
+        B.set(x, y, colour)
+      }
+    }
+
+    // Keep the swimmer's torso submerged during recovery.
+    // The rendering anchor represents the hips, not the head.
+    const surfaceProximity = Math.max(
+      0,
+      Math.min(1, (24 - state.depth) / 24)
+    )
+
+    const immersionBlend =
+      surfaceProximity *
+      surfaceProximity *
+      (3 - 2 * surfaceProximity)
+
+    const uprightImmersion =
+      10 * Math.max(0, Math.cos(state.rotation))
+
+    const horizontalImmersion = 6
+
+    const immersion =
+      (horizontalImmersion + uprightImmersion) *
+      immersionBlend *
+      state.swimming
+
+    paintArticulatedCannonball(
+      target,
+      CX,
+      wy + state.depth + immersion,
+      {
+        tuck: state.tuck,
+        swimming: state.swimming,
+        stroke: state.stroke,
+
+        // Gradually shorten arm strokes near the surface.
+        surfaceBlend: state.phase === 'surface'
+          ? 1
+          : Math.max(
+              0,
+              Math.min(1, (24 - state.depth) / 18)
+            ),
+        rotation: state.rotation * (facingLeft ? -1 : 1),
+        facingLeft
+      }
+    )
+
+
+  }
+
+  if (opt.diveBubbles?.length) {
+    paintBubbleTrail(
+      B,
+      opt.diveBubbles,
+      p,
+      CX,
+      CY,
+      R,
+      opt.reduced === true
+    )
+  }
+
+  // The splash is anchored to its original world location.
+  if (opt.cannonballImpact) {
+    const impact = opt.cannonballImpact
+    const worldAngle = deg(impact.angle)
+    const relative = wrap(worldAngle - p)
+    const surfaceRadius = R - WATER * wetAt(worldAngle)
+
+    const x = CX + surfaceRadius * Math.sin(relative)
+    const y = CY - surfaceRadius * Math.cos(relative)
+
+    if (Math.abs(relative) < 1.35) {
+      paintWaterDisplacement(
+        B,
+        x,
+        y,
+        (opt.now || Date.now()) - impact.born,
+        {
+          rotation: relative,
+          strength: impact.strength,
+          reduced: opt.reduced === true
+        }
+      )
+    }
+  }
+
   if (opt.mountainActive && opt.mountainDescending) {
     paintParaglider(
       B,
