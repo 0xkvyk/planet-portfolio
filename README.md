@@ -1,5 +1,14 @@
 # Planet Portfolio
 
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Canvas](https://img.shields.io/badge/Canvas-Custom%20Rendering-34495E?style=flat-square)
+![Pixel Art](https://img.shields.io/badge/Pixel%20Art-Handcrafted-C98A5E?style=flat-square)
+![Tests](https://img.shields.io/badge/Recorded%20Tests-109%20Passed-238636?style=flat-square)
+![Status](https://img.shields.io/badge/Status-In%20Development-E6B873?style=flat-square)
+
+
 An interactive, handcrafted pixel-art planet that transforms a traditional
 professional portfolio into an explorable miniature world.
 
@@ -18,27 +27,105 @@ programmatically using a custom pixel-art rendering engine.
 
 ## Table of Contents
 
-- Project Overview
-- Features
-- Controls
-- Modern City
-- Mountain Expedition
-- Ocean Expedition
-- Desert and Underground Exploration
-- Wildlife System
-- Character Animation
-- Rendering Engine
-- Camera System
-- Environmental Effects
-- Interaction Architecture
-- Content Management
-- Technology Stack
-- Project Structure
-- Installation
-- Testing
-- Engineering Challenges
-- Development Status
-- Future Improvements
+- [Visual Architecture](#visual-architecture)
+- [1. Project Overview](#1-project-overview)
+- [2. Features](#2-features)
+- [3. Controls](#3-controls)
+- [4. Modern City](#4-modern-city)
+- [5. Mountain Expedition](#5-mountain-expedition)
+- [6. Ocean Expedition](#6-ocean-expedition)
+- [7. Desert and Underground Exploration](#7-desert-and-underground-exploration)
+- [8. Wildlife System](#8-wildlife-system)
+- [9. Character Animation System](#9-character-animation-system)
+- [10. Custom Pixel-Art Rendering Engine](#10-custom-pixel-art-rendering-engine)
+- [11. Camera System](#11-camera-system)
+- [12. Environmental Effects](#12-environmental-effects)
+- [13. Interaction Architecture](#13-interaction-architecture)
+- [14. Content Management](#14-content-management)
+- [15. Technology Stack](#15-technology-stack)
+- [16. Project Structure](#16-project-structure)
+- [17. Installation and Development](#17-installation-and-development)
+- [18. Automated Testing](#18-automated-testing)
+- [19. Engineering Challenges and Solutions](#19-engineering-challenges-and-solutions)
+- [20. Design Principles](#20-design-principles)
+- [21. Development Status](#21-development-status)
+- [22. Future Improvements](#22-future-improvements)
+- [Author](#author)
+
+---
+
+
+## Visual Architecture
+
+### Application Architecture
+
+```mermaid
+flowchart TD
+    A["Visitor input"] --> B["TypeScript application controller"]
+    B --> C["Movement and interaction states"]
+    B --> D["Portfolio dialogs"]
+
+    C --> E["Scene renderer"]
+    F["Pixel art engine"] --> E
+    G["Wildlife behaviour system"] --> E
+    H["Environmental animations"] --> E
+    I["Landmark artwork"] --> E
+
+    E --> J["Indexed colour pixel buffer"]
+    J --> K["Camera sampling and RGB conversion"]
+    L["Procedural Alpine sky"] --> K
+    K --> M["HTML Canvas"]
+
+    N["Portfolio content modules"] --> D
+```
+
+### Rendering Pipeline
+
+```mermaid
+flowchart LR
+    A["Sky"] --> B["Planet terrain"]
+    B --> C["Environmental artwork"]
+    C --> D["Landmark composition"]
+    D --> E["Wildlife and character"]
+    E --> F["Temporary effects"]
+    F --> G["Camera sampling"]
+    G --> H["Canvas output"]
+```
+
+### Planet Navigation
+
+```mermaid
+flowchart LR
+    A["Modern City"] <--> B["Mountain Expedition"]
+    B <--> C["Ocean Expedition"]
+    C <--> D["Desert Expedition"]
+    D <--> A
+
+    A --- E["About Me"]
+    B --- F["Certifications"]
+    C --- G["Projects"]
+    D --- H["Articles"]
+```
+
+### Camera System
+
+```mermaid
+flowchart TD
+    A["Surface camera"] --> B{"Active landmark"}
+
+    B -->|Mountain ascent| C["Upward camera"]
+    C --> D["Extended Milky Way"]
+    D --> E["Paragliding descent"]
+    E --> A
+
+    B -->|Underground descent| F["Downward camera"]
+    F --> G["Extended geological viewport"]
+    G --> H["Rope ascent"]
+    H --> A
+
+    B -->|City or Ocean| I["Surface-level interaction"]
+    I --> A
+```
 
 ---
 
@@ -997,6 +1084,83 @@ options rather than controlling portfolio dialog content directly.
 This separates visual composition from interaction sequencing.
 
 ---
+
+
+### Landmark Interaction Flowcharts
+
+#### Modern City
+
+```mermaid
+flowchart TD
+    A["Approach modern residence"] --> B["Press W or Up"]
+    B --> C["Align with entrance"]
+    C --> D["Open door"]
+    D --> E["Enter using doorway poses"]
+    E --> F["Close door"]
+    F --> G["About Me dialog"]
+    G --> H["Press S or Down"]
+    H --> I["Exit residence"]
+    I --> J["Resume walking"]
+```
+
+#### Mountain Expedition
+
+```mermaid
+flowchart TD
+    A["Approach Everest"] --> B["Press W or Up"]
+    B --> C["Technical ice climbing"]
+    C --> D["Camera follows ascent"]
+    D --> E["Reveal Milky Way"]
+    E --> F["Reach summit"]
+    F --> G["Certifications dialog"]
+    G --> H["Press S or Down"]
+    H --> I["Deploy paraglider"]
+    I --> J["Glide towards surface"]
+    J --> K["Land and detach canopy"]
+    K --> L["Resume walking"]
+    K --> M["Canopy disappears after 3 seconds"]
+```
+
+#### Ocean Expedition
+
+```mermaid
+flowchart TD
+    A["Swim towards vessel"] --> B["Press W or Up"]
+    B --> C["Deploy rope ladder"]
+    C --> D["Climb aboard"]
+    D --> E["Walk across deck"]
+    E --> F["Enter captain cabin"]
+    F --> G["Projects dialog"]
+    G --> H["Press S or Down"]
+    H --> I["Leave cabin"]
+    I --> J["Jump overboard"]
+    J --> K["Splash and submersion"]
+    K --> L["Resume swimming"]
+```
+
+#### Underground Expedition
+
+```mermaid
+flowchart TD
+    A["Approach buried fossil"] --> B["Press S or Down"]
+    B --> C["Shovel and brush excavation"]
+    C --> D["Reveal underground entrance"]
+    D --> E["Deploy rope"]
+    E --> F["Descend with headlamp"]
+    F --> G["Camera pans underground"]
+    G --> H["Explore amber chamber"]
+    H --> I["Examine prehistoric insect"]
+    I --> J["Write field notes"]
+    J --> K["Articles and Learning Journey"]
+    K --> L["Press W or Up"]
+    L --> M["Return to rope"]
+    M --> N["Climb to surface"]
+    N --> O["Retrieve rope"]
+    O --> P["Backfill excavation"]
+    P --> Q["Natural sediment settling"]
+    Q --> R["Resume walking"]
+    R --> S["Surface weathering expires"]
+```
 
 ## 14. Content Management
 
