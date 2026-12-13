@@ -268,7 +268,7 @@ function updateNavigationDock() {
   }
 
   const buttons = document.querySelectorAll<HTMLButtonElement>(
-    '.controls button[data-angle]'
+    '#destination-cards button[data-angle]'
   )
 
   for (const button of buttons) {
@@ -550,7 +550,7 @@ let departureRunning = false
 
 const destinationLabels = {
   '45': 'About',
-  '138': 'Certs',
+  '138': 'Certifications',
   '226': 'Projects',
   '318': 'Blog'
 }
@@ -678,7 +678,7 @@ function requestDestination(key: string) {
   }
 
   const button = document.querySelector<HTMLButtonElement>(
-    '.controls button[data-angle="' + key + '"]'
+    '#destination-cards button[data-angle="' + key + '"]'
   )
 
   if (!button) return
@@ -827,7 +827,7 @@ document.querySelector('#right')!.addEventListener('click', () => {
 })
 
 document.querySelectorAll<HTMLButtonElement>(
-  '.controls [data-angle]'
+  '#destination-cards [data-angle]'
 ).forEach(button => {
   button.addEventListener('click', () => {
     requestDestination(button.dataset.angle || '')
@@ -1992,7 +1992,7 @@ document.querySelector('#welcome-wildlife')!
 
 // Exploring directly also dismisses the introduction.
 document.querySelectorAll(
-  '.controls button'
+  '.controls button, #destination-cards button'
 ).forEach(button => {
   button.addEventListener(
     'click',
