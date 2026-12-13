@@ -59,11 +59,10 @@ programmatically using a custom pixel-art rendering engine.
 <!-- GALLERY-END -->
 
 
+
 ---
 
 ## Table of Contents
-
-- [Intelligent Destination Navigation](#intelligent-destination-navigation)
 
 - [Gameplay Gallery](#gameplay-gallery)
 - [Visual Architecture](#visual-architecture)
@@ -80,6 +79,8 @@ programmatically using a custom pixel-art rendering engine.
 - [11. Camera System](#11-camera-system)
 - [12. Environmental Effects](#12-environmental-effects)
 - [13. Interaction Architecture](#13-interaction-architecture)
+- [Intelligent Destination Navigation](#intelligent-destination-navigation)
+- [Visitor Interface and Navigation](#visitor-interface-and-navigation)
 - [14. Content Management](#14-content-management)
 - [15. Technology Stack](#15-technology-stack)
 - [16. Project Structure](#16-project-structure)
@@ -89,6 +90,7 @@ programmatically using a custom pixel-art rendering engine.
 - [20. Design Principles](#20-design-principles)
 - [21. Development Status](#21-development-status)
 - [22. Future Improvements](#22-future-improvements)
+- [Production Hosting and CI/CD](#production-hosting-and-cicd)
 - [Author](#author)
 
 ---
@@ -1555,7 +1557,7 @@ for visitors to discover.
 | Navigation button | Environment | Destination |
 |---|---|---|
 | About | Modern City | Private residence entrance |
-| Certs | Mountains | Everest climbing entrance |
+| Certifications | Mountains | Everest climbing entrance |
 | Projects | Ocean | Expedition boat ladder |
 | Blog | Desert | Fossil excavation site |
 
@@ -1712,6 +1714,336 @@ At commit dbdf3b1, the complete automated test suite contained
 
 These tests validate navigation mathematics rather than complete
 browser-based landmark departure sequences.
+
+---
+
+<!-- INTERFACE-DOCS-START -->
+
+## Visitor Interface and Navigation
+
+The visitor interface is designed independently of the pixel-art
+world renderer. Camera movements affect the planetary scene without
+changing the position of the primary navigation interface.
+
+### Interface Layout
+
+| Screen location | Component |
+|---|---|
+| Top left | Portfolio title and wildlife population |
+| Top right | Current region indicator |
+| Right side | Four portfolio destination cards |
+| Bottom left | Wildlife collection and movement controls |
+| Bottom centre | Contextual landmark interaction prompts |
+| Centre | Interactive planetary environment |
+
+### Destination Cards
+
+The original bottom navigation buttons have been replaced by four
+vertically arranged destination cards.
+
+| Card | Subtitle | Destination |
+|---|---|---|
+| About | Modern residence | House entrance |
+| Certifications | Mountain expedition | Everest |
+| Projects | Ocean expedition | Expedition vessel |
+| Blog | Underground discovery | Fossil excavation |
+
+Each card contains a numerical identifier, destination title,
+environmental subtitle and location indicator.
+
+The cards retain their data-angle attributes for compatibility
+with the navigation controller.
+
+These identifiers are mapped to actual landmark coordinates
+rather than being used as immediate camera destinations.
+
+### Location-Aware Highlighting
+
+The navigation system distinguishes between:
+
+- Inactive destinations.
+- The character's current geographical region.
+- The currently requested travel destination.
+- Arrival at a landmark.
+
+The current region is derived from the normalized planetary angle.
+
+Each geographical region occupies a 90-degree quadrant.
+
+The navigation controller also calculates the angular distance
+between the character and each landmark.
+
+This allows visual indicators to reflect actual character
+position rather than simply the last button selected.
+
+### Camera-Independent Interface
+
+The destination cards use fixed CSS positioning.
+
+They remain separate from the Canvas rendering pipeline during:
+
+- Ordinary surface exploration.
+- Mountain climbing.
+- Upward camera movement.
+- Paragliding.
+- Fossil excavation.
+- Underground rope descent.
+- Underground camera movement.
+- Rope ascent.
+- Surface restoration.
+
+Earlier cinematic visibility rules hid navigation controls
+during mountain and underground exploration.
+
+The destination cards now have explicit visibility rules
+that keep them present throughout camera transitions.
+
+Native modal dialogs still restrict interaction with background
+interface elements while a dialog is open.
+
+Each portfolio dialog therefore includes its own destination
+navigation controls.
+
+### Automatic Walking and Swimming
+
+Selecting a destination initiates incremental movement through
+the existing movement controller.
+
+The application does not immediately assign the destination
+angle to the current viewing angle.
+
+Instead, the navigation module calculates the shortest
+signed circular distance.
+
+Movement advances through requestAnimationFrame using elapsed
+frame time and the existing movement speed.
+
+The existing character renderer selects walking or swimming
+according to the environment.
+
+The final movement increment is limited to the remaining
+distance so that the character does not overshoot the destination.
+
+### Destination Cancellation
+
+Automatic surface travel can be cancelled by:
+
+- Manual directional keyboard input.
+- Manual movement buttons.
+- Escape.
+- Browser focus loss.
+- Document visibility changes.
+
+Selecting a different destination recalculates the route from
+the character's current planetary position.
+
+### Queued Landmark Departures
+
+The destination controller coordinates travel with existing
+landmark interactions.
+
+When the character is inside a stable landmark interaction,
+the requested destination can be queued.
+
+The relevant departure animation executes before ordinary
+surface travel resumes.
+
+| Current landmark | Departure handler |
+|---|---|
+| Modern residence | exitHouse() |
+| Everest summit | descendMountain() |
+| Expedition vessel | deployBoatLadder() |
+| Underground journal | closeArticlesJournal() |
+
+The departure controller waits until the application state
+allows ordinary movement.
+
+A departure lock prevents duplicate departure sequences.
+
+The latest accepted destination request replaces the previously
+queued destination.
+
+Destination requests during unsupported transitional states
+may be rejected rather than interrupting an active animation.
+
+### Boat Departure Correction
+
+The original automatic departure implementation called
+leaveBoatCabin() directly.
+
+This returned the character to the deck but did not complete
+the jump-overboard sequence.
+
+The boatOnDeck state remained active, preventing automatic
+navigation from continuing.
+
+The corrected controller uses deployBoatLadder(), which
+coordinates the complete boarding and departure lifecycle.
+
+The departure sequence includes:
+
+1. Closing the Projects dialog.
+2. Leaving the captain's cabin when necessary.
+3. Returning to the deck departure position.
+4. Executing the jump-overboard animation.
+5. Retracting the rope ladder.
+6. Completing water entry.
+7. Restoring ordinary swimming.
+8. Continuing towards the queued destination.
+
+The ladder proximity restriction applies to boarding rather
+than preventing an already boarded character from leaving.
+
+### Navigation Interaction Diagram
+
+```mermaid
+flowchart TD
+    A["Select destination"] --> B{"Ordinary movement available?"}
+    B -->|Yes| G["Calculate shortest route"]
+    B -->|No| C{"Stable landmark state?"}
+    C -->|Yes| D["Queue destination"]
+    C -->|No| E["Respect animation lock"]
+    D --> F["Execute complete departure"]
+    F --> G
+    G --> H["Walk or swim incrementally"]
+    H --> I{"Arrived?"}
+    I -->|No| H
+    I -->|Yes| J["Stop at landmark"]
+    J --> K["Display contextual interaction"]
+```
+
+### First-Visit Welcome Experience
+
+The previous animal selection form opened automatically
+for first-time visitors.
+
+The revised introduction separates exploration from wildlife
+management.
+
+Visitors can:
+
+- Start exploring immediately.
+- Open the wildlife interface voluntarily.
+- Dismiss the introduction through ordinary exploration.
+- Select a destination directly.
+
+The introduction dismissal preference is stored locally using
+the planet-introduction-v1 storage key.
+
+Returning visitors can therefore enter the world without
+repeatedly dismissing the welcome interface.
+
+Resetting the introduction preference does not require
+removing the saved wildlife population.
+
+### Wildlife Collection
+
+The Wildlife interface provides access to the existing
+27-animal catalogue.
+
+The collection is organized into six habitat categories:
+
+| Habitat | Animal types |
+|---|---:|
+| City | 4 |
+| Mountains | 6 |
+| Desert | 4 |
+| Ocean | 4 |
+| Coastline | 4 |
+| Sky | 5 |
+| Total | 27 |
+
+The collection implementation supports:
+
+- Searching by animal name.
+- Filtering by habitat.
+- Displaying configured signature actions.
+- Viewing the resident population.
+- Adding individual residents.
+- Removing individual residents.
+- Maintaining a maximum population of 50.
+
+Animal names and habitats are obtained from the existing
+wildlife catalogue.
+
+Signature-action descriptions are obtained from the
+animal behaviour configuration.
+
+### Resident Persistence
+
+The existing resident storage model includes:
+
+- Animal name.
+- Numeric resident identifier.
+- World angle.
+- Creation timestamp.
+
+Resident information is stored using the existing
+planet:residents:v2 local storage key.
+
+The collection controller uses the existing arrivalAngle()
+function to determine an appropriate spawn location.
+
+Adding a resident does not require moving the explorer to
+the animal's habitat.
+
+Resident management is local to the visitor's browser.
+It does not represent a shared online multiplayer population.
+
+Animated catalogue sprite previews and interactive signature
+action demonstrations remain planned improvements.
+
+### Contextual Landmark Prompts
+
+The four landmark prompts share consistent presentation
+at the bottom centre of the screen.
+
+They use the existing interaction handlers and keyboard
+controls.
+
+| Landmark | Entry | Exit |
+|---|---|---|
+| Modern residence | W / Up | S / Down |
+| Everest | W / Up | S / Down |
+| Expedition vessel | W / Up | S / Down |
+| Underground chamber | S / Down | W / Up |
+
+The prompt styling uses consistent spacing, dark backgrounds,
+restrained amber borders and visible keyboard focus indicators.
+
+### Unified Portfolio Dialogs
+
+The four portfolio dialogs share a common visual language.
+
+| Dialog | Environmental accent |
+|---|---|
+| About | Soft emerald |
+| Certifications | Glacier blue |
+| Projects | Ocean teal |
+| Blog | Antique amber |
+
+CSS custom properties define the accent, surface, border,
+primary text and secondary text colours.
+
+Shared styling controls:
+
+- Dialog dimensions.
+- Content spacing.
+- Typography.
+- Navigation controls.
+- Exit buttons.
+- Keyboard focus indicators.
+- Responsive layout.
+- Modal backdrop.
+- Subtle entrance animation.
+
+The entrance animation respects the browser's reduced-motion
+preference.
+
+The underlying portfolio content and landmark interaction
+sequences remain independent of this visual styling.
+
+<!-- INTERFACE-DOCS-END -->
 
 ---
 
@@ -2109,6 +2441,130 @@ Planned areas include:
 
 ---
 
+<!-- DEPLOYMENT-DOCS-START -->
+
+## Production Hosting and CI/CD
+
+### Live Website
+
+https://0xkvyk.github.io/planet-portfolio/
+
+The application is hosted through GitHub Pages.
+
+The current implementation is a static frontend application
+and does not require a dedicated application server or database.
+
+### Production Asset Configuration
+
+Vite uses the repository-specific production base path:
+
+```typescript
+base: command === 'build'
+  ? '/planet-portfolio/'
+  : '/'
+```
+
+This allows production assets to resolve correctly under
+the GitHub Pages repository path while preserving the
+ordinary development server configuration.
+
+### Automated Deployment
+
+The GitHub Actions workflow is located at:
+
+`.github/workflows/deploy.yml`
+
+The workflow executes when changes are pushed to main
+and also supports manual workflow dispatch.
+
+The pipeline performs:
+
+1. Repository checkout.
+2. Node.js 24 environment setup.
+3. Dependency installation using npm ci.
+4. Automated regression testing.
+5. TypeScript compilation.
+6. Vite production bundling.
+7. GitHub Pages configuration.
+8. Production artifact upload.
+9. Website deployment.
+
+The deployment job depends on successful completion of
+the build job.
+
+Failed tests or compilation errors prevent the deployment
+job from proceeding.
+
+### Deployment Architecture
+
+```mermaid
+flowchart TD
+    A["Developer commits changes"] --> B["Push to main"]
+    B --> C["GitHub Actions"]
+    C --> D["Install dependencies"]
+    D --> E["Run regression tests"]
+    E --> F{"Tests passed?"}
+    F -->|No| X["Deployment blocked"]
+    F -->|Yes| G["Compile TypeScript"]
+    G --> H["Build Vite application"]
+    H --> I["Upload dist artifact"]
+    I --> J["Deploy to GitHub Pages"]
+    J --> K["Public portfolio website"]
+```
+
+### Development Checkpoint
+
+The following results were recorded during the interface
+refinement work:
+
+| Metric | Recorded result |
+|---|---|
+| Automated tests | 103 passed |
+| Failed tests | 0 |
+| Production build | Successful |
+| Vite build duration | 168 ms |
+| JavaScript bundle | 122.44 KB |
+| Gzipped JavaScript bundle | 42.35 KB |
+| CSS bundle | 18.88 KB |
+| Gzipped CSS bundle | 4.28 KB |
+| Supported environments | 4 |
+| Animal catalogue | 27 types |
+| Resident population limit | 50 |
+| Development checkpoint | 4f3474d |
+
+These figures represent recorded development results.
+They are not live runtime performance measurements.
+
+The automated test suite covers artwork, geometry,
+animation, behaviour scheduling and navigation mathematics.
+
+Full browser interaction testing remains a separate
+verification activity.
+
+### Development and Release Status
+
+The website is publicly hosted and receives automatic
+updates through GitHub Actions.
+
+The project remains under active development.
+
+A formal versioned release has intentionally not been created.
+
+The following work remains deferred or pending:
+
+- Professional portfolio content population.
+- Browser-based content editing.
+- Animated wildlife catalogue previews.
+- Interactive signature-action previews.
+- Comprehensive mobile interaction testing.
+- Full accessibility review.
+- Performance profiling and optimization.
+- Formal release preparation.
+
+<!-- DEPLOYMENT-DOCS-END -->
+
+---
+
 ## Author
 
 Kevin Law
@@ -2116,4 +2572,3 @@ Kevin Law
 GitHub: https://github.com/0xkvyk
 
 Repository: https://github.com/0xkvyk/planet-portfolio
-
