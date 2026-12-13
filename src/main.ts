@@ -630,8 +630,8 @@ async function processQueuedDestination() {
     } else if (mountainState === 'summit') {
       await descendMountain()
 
-    } else if (boatCabinState === 'inside') {
-      await leaveBoatCabin()
+    } else if (boatOnDeck && !boatBusy) {
+      await deployBoatLadder()
 
     } else if (fossilState === 'readingJournal') {
       closeArticlesJournal()
@@ -693,7 +693,7 @@ function requestDestination(key: string) {
   const readyToLeave =
     houseState === 'inside' ||
     mountainState === 'summit' ||
-    boatCabinState === 'inside' ||
+    (boatOnDeck && !boatBusy) ||
     fossilState === 'readingJournal'
 
   if (!readyToLeave && !departureRunning) return
@@ -1244,7 +1244,7 @@ draw()
 async function deployBoatLadder() {
   if (
     boatBusy ||
-    !nearBoatLadder() ||
+    (!boatOnDeck && !nearBoatLadder()) ||
     houseState !== 'outside' ||
     mountainState !== 'outside' ||
     !form.hidden
@@ -1257,7 +1257,10 @@ async function deployBoatLadder() {
 
   try {
     if (leaving) {
-      await leaveBoatCabin()
+      // Only leave the cabin if the character is still inside.
+      if (boatCabinState === 'inside') {
+        await leaveBoatCabin()
+      }
 
       boardBoatButton.textContent =
         'Preparing to jump...'
