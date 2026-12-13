@@ -8,6 +8,60 @@
   <body>
     <main>
       <header><h1>Planet Portfolio</h1><p id="region" aria-live="polite"></p></header>
+
+<nav id="destination-cards"
+     aria-label="Portfolio destinations">
+
+    <button type="button"
+            data-angle="45"
+            aria-label="Travel to About">
+      <span class="destination-number">01</span>
+      <span class="destination-text">
+        <strong>About</strong>
+        <small>Modern residence</small>
+      </span>
+      <span class="destination-indicator"
+            aria-hidden="true"></span>
+    </button>
+
+    <button type="button"
+            data-angle="138"
+            aria-label="Travel to Certifications">
+      <span class="destination-number">02</span>
+      <span class="destination-text">
+        <strong>Certifications</strong>
+        <small>Mountain expedition</small>
+      </span>
+      <span class="destination-indicator"
+            aria-hidden="true"></span>
+    </button>
+
+    <button type="button"
+            data-angle="226"
+            aria-label="Travel to Projects">
+      <span class="destination-number">03</span>
+      <span class="destination-text">
+        <strong>Projects</strong>
+        <small>Ocean expedition</small>
+      </span>
+      <span class="destination-indicator"
+            aria-hidden="true"></span>
+    </button>
+
+    <button type="button"
+            data-angle="318"
+            aria-label="Travel to Blog">
+      <span class="destination-number">04</span>
+      <span class="destination-text">
+        <strong>Blog</strong>
+        <small>Underground discovery</small>
+      </span>
+      <span class="destination-indicator"
+            aria-hidden="true"></span>
+    </button>
+
+</nav>
+
       <canvas id="planet" tabindex="0" aria-label="Pixel-art planet. Use the left and right arrow keys to explore."></canvas>
       <section class="animal-panel" aria-label="Planet wildlife">
         <form id="animal-form">
@@ -25,12 +79,12 @@
         <button id="open-animal" type="button">Wildlife</button>
         <button id="left" type="button" aria-label="Move left">←</button>
         <button id="right" type="button" aria-label="Move right">→</button>
-        <button type="button" data-angle="45" aria-label="Travel to About Me">About</button>
-        <button type="button" data-angle="138" aria-label="Travel to Certifications">Certs</button>
-        <button type="button" data-angle="226" aria-label="Travel to Projects">Projects</button>
-        <button type="button" data-angle="318" aria-label="Travel to Blog">Blog</button>
+
+
+
+
       </div>
-    
+
       <div id="house-prompt" hidden>
         <button id="enter-house" type="button">
           [ W / ↑ ] Enter house
