@@ -1,3 +1,4 @@
+import { catStretchSprite } from './animal-animations/city/cat-stretch.js'
 import { bay as departureDither } from './engine.js'
 import { getAnimalBehaviour } from './animal-behaviour.js'
 import { applyAnimalAction, paintActionEffects } from './animal-actions.js'
@@ -426,6 +427,7 @@ function redrawAnimal(name, phase) {
 }
 
 function art(name, zone, phase) {
+
   const key = name + ':' + phase
   if (cache.has(key)) return cache.get(key)
   const b = protectedAnimalArt.has(name)
@@ -714,6 +716,84 @@ function residentRoute(zone, start, id, seconds) {
     dir: Math.sin(phase) < 0 ? -1 : 1 }
 }
 
+
+function catStretchTiming(id, age, reduced) {
+  const travel = Math.max(0, age - 0.8)
+
+  if (reduced || age < 3) {
+    return {
+      active: false,
+      elapsed: 0,
+      travelTime: travel
+    }
+  }
+
+  const seed =
+    ((id * 2654435761) >>> 0) / 4294967296
+
+  const interval = 19 + seed * 8
+  const cycle = interval + 4
+  const duration = 2.8
+
+  // Start two seconds after the previous grooming cycle.
+  const start = 2
+
+  const initial = seed * interval
+  const total = age - 3 + initial
+
+  function pausedTime(value) {
+    const completed = Math.floor(value / cycle)
+    const local = value - completed * cycle
+
+    return completed * duration +
+      Math.max(
+        0,
+        Math.min(duration, local - start)
+      )
+  }
+
+  const local = total % cycle
+
+  // Do not enter an action halfway through during arrival.
+  const initialLocal = initial % cycle
+  const skipInitial =
+    initialLocal > start &&
+    initialLocal < start + duration
+
+  const initialCycle = Math.floor(initial / cycle)
+  const currentCycle = Math.floor(total / cycle)
+
+  const skipped = skipInitial && currentCycle === initialCycle
+
+  const active =
+    !skipped &&
+    local >= start &&
+    local < start + duration
+
+  const skippedTime = skipInitial
+    ? Math.max(
+        0,
+        Math.min(
+          total - initial,
+          start + duration - initialLocal
+        )
+      )
+    : 0
+
+  const paused = Math.max(
+    0,
+    pausedTime(total) -
+    pausedTime(initial) -
+    skippedTime
+  )
+
+  return {
+    active,
+    elapsed: active ? (local - start) * 1000 : 0,
+    travelTime: Math.max(0, travel - paused)
+  }
+}
+
 export function paintResidents(B, residents, camera, cx, cy, radius, now, reduced) {
   for (const a of residents) {
     const row = names.get(a.name)
@@ -741,7 +821,20 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     // Basic wildlife movement continues in reduced-motion mode.
     // Elaborate actions and transitions remain suppressed.
     const motionSpeed = reduced ? 0.5 : 1
-    const t = Math.max(0, age - 0.8) * motionSpeed
+    const catTiming = a.name === 'cat'
+   ? catStretchTiming(a.id, age, reduced)
+   : null
+
+ const catStretching =
+   catTiming?.active === true &&
+   !departing &&
+   !reduced
+
+ const t = (
+   catTiming
+     ? catTiming.travelTime
+     : Math.max(0, age - 0.8)
+ ) * motionSpeed
     const route = residentRoute(zone, insect ? 57 : a.angle, a.id, t)
     // Hold the dog's location while it sits and scratches.
     const dogAction = a.name === 'dog'
@@ -801,7 +894,11 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
       a.name, a.id, age, wet, reduced
     )
 
-    const display = smallerAnimal(sprite)
+    const display = smallerAnimal(
+   catStretching
+     ? catStretchSprite(catTiming.elapsed)
+     : sprite
+ )
 
     const surfaceOtter = a.name === 'otter' && wet
 
@@ -831,7 +928,10 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
         display.h + 12,
         8 + (route.degrees - 180) * 0.9
       )
-      : a.name === 'kangaroo' ? Math.abs(Math.sin(t * 4)) * 6 : phase
+      : catStretching ? 0
+ : a.name === 'kangaroo'
+   ? Math.abs(Math.sin(t * 4)) * 6
+   : phase
     const arrivalAge =
       a.arrivingAt === null
         ? 0.8
