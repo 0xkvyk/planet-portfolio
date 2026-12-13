@@ -74,6 +74,7 @@ programmatically using a custom pixel-art rendering engine.
 - [6. Ocean Expedition](#6-ocean-expedition)
 - [7. Desert and Underground Exploration](#7-desert-and-underground-exploration)
 - [8. Wildlife System](#8-wildlife-system)
+- [Interactive Wildlife Field Guide](#interactive-wildlife-field-guide)
 - [9. Character Animation System](#9-character-animation-system)
 - [10. Custom Pixel-Art Rendering Engine](#10-custom-pixel-art-rendering-engine)
 - [11. Camera System](#11-camera-system)
@@ -1221,6 +1222,310 @@ during normal browser exploration.
 
 ---
 
+<!-- WILDLIFE-PREVIEW-START -->
+
+## Interactive Wildlife Field Guide
+
+The wildlife collection provides animated previews of all 27
+supported creatures using the same handcrafted pixel artwork
+as the planetary environment.
+
+The catalogue functions as an interactive field guide rather
+than a conventional static animal selector.
+
+### Collection Features
+
+- Browse all 27 animal types.
+- Filter animals across six habitat categories.
+- Search by animal name.
+- View animated pixel-art previews.
+- View individual signature behaviours.
+- Trigger signature actions on demand.
+- View the number of existing residents.
+- Add and remove individual residents.
+- Maintain a maximum population of 50.
+- Preserve resident information across browser sessions.
+
+Adding wildlife does not change the explorer's position.
+
+### Shared Artwork Architecture
+
+The preview interface reuses the existing animal artwork
+instead of maintaining separate catalogue images.
+
+The animalPreviewSprite() function exposes the existing
+sprite selection logic from wildlife.js.
+
+It supports:
+
+- Ordinary land animal artwork.
+- Specialized coastal walking and swimming artwork.
+- Eight-phase octopus animation.
+- Dragon flight animation.
+- Extended animal sprite factories.
+- Twelve selectable armadillo animation phases.
+- Pigeon and phoenix flight artwork.
+
+The original wildlife renderer and the catalogue therefore
+share the same underlying artistic assets.
+
+### Individual Locomotion
+
+Some animal factories return identical artwork across
+multiple animation phases.
+
+The planetary renderer supplements these sprites with
+position changes, rotation and action-specific displacement.
+
+The catalogue reproduces this approach through a dedicated
+miniature preview scene.
+
+| Locomotion category | Preview movement |
+|---|---|
+| Ordinary land animals | Horizontal movement and subtle body displacement |
+| Hopping animals | Repeated airborne trajectories and landing phases |
+| Heavy animals | Slower horizontal movement and restrained body motion |
+| Aquatic animals | Swimming trajectories and gentle body rotation |
+| Flying creatures | Horizontal flight and vertical altitude variation |
+| Insects | Faster aerial movement and existing wing animation |
+
+The movement categories use different mathematical parameters.
+
+This avoids applying an identical bouncing animation
+to every creature.
+
+### Movement Calculations
+
+Ordinary movement uses periodic mathematical functions
+to produce continuous trajectories.
+
+For example, horizontal movement can be calculated as:
+
+```javascript
+x = Math.sin(time * speed) * distance
+```
+
+Flying and aquatic creatures additionally use vertical
+displacement and small rotational changes.
+
+Hopping animals use a positive sinusoidal arc to represent
+repeated airborne movement.
+
+Direction is determined from the corresponding movement
+phase, allowing the sprite to face its direction of travel.
+
+These are scripted artistic trajectories rather than
+biological or physical simulations.
+
+### Automatic Signature Actions
+
+Every animal has an individual signature-action configuration.
+
+The catalogue uses a shorter demonstration cycle than the
+ordinary planetary wildlife system.
+
+Each preview cycle contains:
+
+1. An ordinary movement period of 3.5 seconds.
+2. The animal's configured signature-action duration.
+3. A recovery period of 0.8 seconds.
+
+Preview scheduling does not modify the original behaviour
+intervals of animals roaming the planet.
+
+Normalized action progress is calculated as:
+
+```javascript
+const progress = elapsed / actionDuration
+const strength = Math.sin(progress * Math.PI)
+```
+
+The strength envelope gradually increases and decreases
+the intensity of the action.
+
+Ordinary displacement is reduced during active signature
+actions to emphasize the dedicated behaviour.
+
+### On-Demand Behaviour Demonstrations
+
+Each wildlife card includes a Preview behaviour button.
+
+Selecting the button starts a dedicated demonstration
+using the animal's existing signature-action implementation.
+
+Examples include:
+
+| Animal | Signature demonstration |
+|---|---|
+| Cat | Grooming |
+| Dog | Scratching its ear |
+| Rabbit | Binky jump |
+| Guinea pig | Popcorn jump |
+| Panda | Eating bamboo |
+| Snow leopard | Tail blanket |
+| Fennec fox | Digging |
+| Armadillo | Rolling |
+| Blue whale | Blowhole spray |
+| Orca | Breaching |
+| Octopus | Ink release |
+| Penguin | Belly sliding |
+| Pigeon | Barrel roll |
+| Dragon | Fire breathing |
+| Phoenix | Flare |
+
+The complete 27-animal behaviour catalogue is documented
+in the Wildlife System section.
+
+### Shared Action Engine
+
+The preview scene integrates the existing applyAnimalAction()
+and paintActionEffects() functions.
+
+These functions provide:
+
+- Dedicated action poses.
+- Sprite transformations.
+- Horizontal displacement.
+- Vertical lift.
+- Rotation.
+- Direction changes.
+- Action-specific environmental effects.
+
+Depending on the animal and action, visual effects may include:
+
+- Digging sediment.
+- Snow particles.
+- Blowhole water spray.
+- Breaching splashes.
+- Expanding ink clouds.
+- Flower and pollen artwork.
+- Dragon fire.
+- Phoenix flare particles.
+
+The catalogue uses an independent rendering buffer.
+
+Previewing an animal does not create a real resident or
+modify the existing resident population.
+
+### Preview Rendering Pipeline
+
+The preview renderer uses a 224 by 144 pixel working buffer
+and a 112 by 72 pixel display canvas.
+
+The larger working buffer provides space for movement,
+sprite transformations and environmental effects.
+
+The rendering pipeline:
+
+1. Resolves the selected animal and habitat.
+2. Selects the existing sprite animation phase.
+3. Calculates ordinary movement.
+4. Evaluates the preview behaviour cycle.
+5. Applies the animal's signature-action transformation.
+6. Composes the sprite into an independent scene buffer.
+7. Draws environmental action effects.
+8. Converts indexed palette values into RGB pixels.
+9. Preserves transparent pixels.
+10. Copies the framed scene into the display canvas.
+
+Canvas image smoothing is disabled to retain the
+characteristic pixel-art appearance.
+
+### Wildlife Preview Architecture
+
+```mermaid
+flowchart TD
+    A["Wildlife collection"] --> B["Animal catalogue"]
+    B --> C["Existing sprite factory"]
+    B --> D["Habitat and locomotion"]
+    B --> E["Signature behaviour configuration"]
+    E --> F["Preview action scheduler"]
+    C --> G["Animal action engine"]
+    F --> G
+    D --> H["Miniature preview scene"]
+    G --> H
+    H --> I["Environmental action effects"]
+    I --> J["Indexed pixel buffer"]
+    J --> K["Palette to RGB conversion"]
+    K --> L["Wildlife card canvas"]
+```
+
+### Animation Lifecycle
+
+Wildlife previews share a single animation timer.
+
+The configured update interval is 80 milliseconds,
+equivalent to approximately 12.5 preview updates per second.
+
+The actual update frequency depends on browser scheduling.
+
+The renderer:
+
+- Updates previews while the wildlife dialog is open.
+- Skips cards outside the visible dialog viewport.
+- Skips animation work when the document is hidden.
+- Skips catalogue rendering when the resident tab is active.
+- Stops the timer when the wildlife dialog closes.
+
+This avoids creating independent continuous animation
+loops for every animal card.
+
+### Reduced-Motion Support
+
+The preview scene respects the browser's reduced-motion
+preference.
+
+When reduced motion is enabled:
+
+- The base animation time remains stationary.
+- Ordinary locomotion is suppressed.
+- Signature-action animation is disabled.
+- Moving environmental action particles are suppressed.
+
+Reduced-motion support within the preview system does not
+represent a complete application accessibility audit.
+
+### Preview Source Files
+
+| File | Responsibility |
+|---|---|
+| src/planet-art/wildlife.js | Existing animal artwork and preview sprite selection |
+| src/planet-art/wildlife.d.ts | Preview artwork type declarations |
+| src/planet-art/animal-behaviour.js | Individual signature-action configurations |
+| src/planet-art/animal-actions.js | Action transformations and environmental effects |
+| src/planet-art/animal-preview-scene.js | Miniature movement and action composition |
+| src/planet-art/animal-preview-scene.d.ts | Preview scene type declarations |
+| src/wildlife-preview.ts | Canvas rendering and animation lifecycle |
+| src/main.ts | Wildlife collection and resident management |
+| src/style.css | Wildlife card presentation |
+| tests/wildlife-preview.test.mjs | Sprite preview regression tests |
+| tests/animal-preview-scene.test.mjs | Complete preview scene regression tests |
+
+### Automated Preview Testing
+
+The wildlife preview tests cover:
+
+- Valid artwork for all 27 animals.
+- Valid sprite dimensions.
+- Valid palette values.
+- Transparent pixel handling.
+- Unknown animal handling.
+- Distinct rendered movement frames.
+- Changing frames during signature-action demonstrations.
+- Reduced-motion consistency.
+
+The frame comparison tests validate visible pixel changes.
+
+They do not independently establish the biological accuracy
+or visual quality of every individual animal action.
+
+Browser verification remains an important part of visual
+acceptance testing.
+
+<!-- WILDLIFE-PREVIEW-END -->
+
+---
+
 ## 9. Character Animation System
 
 The explorer uses multiple dedicated sprite collections rather than
@@ -1990,8 +2295,8 @@ the animal's habitat.
 Resident management is local to the visitor's browser.
 It does not represent a shared online multiplayer population.
 
-Animated catalogue sprite previews and interactive signature
-action demonstrations remain planned improvements.
+Animated catalogue previews and interactive signature-action
+demonstrations are implemented.
 
 ### Contextual Landmark Prompts
 
@@ -2554,8 +2859,6 @@ The following work remains deferred or pending:
 
 - Professional portfolio content population.
 - Browser-based content editing.
-- Animated wildlife catalogue previews.
-- Interactive signature-action previews.
 - Comprehensive mobile interaction testing.
 - Full accessibility review.
 - Performance profiling and optimization.
