@@ -1568,3 +1568,19 @@ body.exploring-underground #destination-cards button[data-angle] {
   color: #dfb477;
   min-height: 18px;
 }
+
+/* Contribution verification recovery */
+
+#wildlife-dialog #retry-contribution {
+  margin: 8px 0 12px;
+  color: #dfb477;
+  border-color: #806b4b;
+}
+
+#wildlife-dialog #retry-contribution[hidden] {
+  display: none;
+}
+
+#wildlife-dialog #retry-contribution:hover:not(:disabled) {
+  background: rgba(223, 180, 119, .08);
+}

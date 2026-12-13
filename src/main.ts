@@ -2545,6 +2545,11 @@ const closeWildlifeButton =
     '#close-wildlife'
   )!
 
+const retryContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#retry-contribution'
+  )!
+
 let captchaToken = ''
 let contributionSubmitting = false
 let verificationRequest = 0
@@ -2555,6 +2560,7 @@ let contributionChallenge:
   | null = null
 
 function clearContributionVerification() {
+  retryContributionButton.hidden = true
   verificationRequest++
 
   contributionChallenge?.remove()
@@ -2614,6 +2620,10 @@ async function prepareContributionVerification() {
         verificationReady = Boolean(token)
 
         if (token) {
+          retryContributionButton.hidden = true
+        }
+
+        if (token) {
           contributionMessage.textContent =
             'Verification complete. Ready to contribute.'
         }
@@ -2626,6 +2636,7 @@ async function prepareContributionVerification() {
 
         verificationReady = false
         contributionMessage.textContent = message
+        retryContributionButton.hidden = false
         updateConfirmationButton()
       }
     )
@@ -2643,9 +2654,10 @@ async function prepareContributionVerification() {
     console.error('Contribution verification:', error)
 
     contributionMessage.textContent =
-      'Security verification is unavailable. Please choose your creature again.'
+      'Security verification is unavailable. Please try again.'
 
     verificationReady = false
+    retryContributionButton.hidden = false
     updateConfirmationButton()
   }
 }
@@ -2654,6 +2666,7 @@ function setContributionBusy(busy: boolean) {
   contributionSubmitting = busy
 
   cancelContributionButton.disabled = busy
+  retryContributionButton.disabled = busy
   closeWildlifeButton.disabled = busy
 
   confirmContributionButton.textContent = busy
@@ -2745,7 +2758,7 @@ async function submitWildlifeContribution() {
           'Thank you for being part of this world.'
       } else {
         contributionMessage.textContent =
-          'Your contribution was not completed. Choose another or try again.'
+          'Your contribution was not completed. Please try again.'
       }
     } catch {
       contributionEligibility = 'unavailable'
@@ -2768,6 +2781,9 @@ async function submitWildlifeContribution() {
       }
     } else {
       clearContributionVerification()
+
+      retryContributionButton.hidden =
+        contributionEligibility !== 'eligible'
     }
   }
 }
@@ -2783,4 +2799,15 @@ wildlifeDialog.addEventListener('cancel', event => {
   if (contributionSubmitting) {
     event.preventDefault()
   }
+})
+
+
+retryContributionButton.addEventListener('click', () => {
+  if (
+    contributionSubmitting ||
+    contributionConfirmation.hidden ||
+    contributionEligibility !== 'eligible'
+  ) return
+
+  void prepareContributionVerification()
 })
