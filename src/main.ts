@@ -1,3 +1,4 @@
+import { getContributionStatus } from './services/visitor-identity'
 import { startPlanetSync } from './services/planet-sync'
 import { createAnimalPreview, startWildlifePreviews, stopWildlifePreviews, previewSignatureAction } from './wildlife-preview'
 import { animalBehaviours } from './planet-art/animal-behaviour.js'
@@ -2051,6 +2052,124 @@ function addWildlife(_name: string) {
     'Shared wildlife contributions are coming soon.'
 }
 
+
+// Contribution eligibility is determined by the shared backend.
+type ContributionEligibility =
+  | 'checking'
+  | 'eligible'
+  | 'contributed'
+  | 'unavailable'
+
+let contributionEligibility: ContributionEligibility = 'checking'
+let contributedAnimal: string | null = null
+let eligibilityRequest = 0
+
+async function refreshContributionEligibility() {
+  const request = ++eligibilityRequest
+
+  contributionEligibility = 'checking'
+
+  updateContributionEligibility()
+
+  try {
+    const result = await getContributionStatus()
+
+    if (request !== eligibilityRequest) return
+
+    contributionEligibility = result.has_contributed
+      ? 'contributed'
+      : 'eligible'
+
+    contributedAnimal = result.animal_name ?? null
+
+  } catch (error) {
+    if (request !== eligibilityRequest) return
+
+    contributionEligibility = 'unavailable'
+
+    console.error(
+      'Unable to check contribution eligibility:',
+      error
+    )
+  }
+
+  updateContributionEligibility()
+}
+
+function updateContributionEligibility() {
+  const description =
+    wildlifeDialog.querySelector<HTMLElement>(
+      '.wildlife-description'
+    )
+
+  if (!description) return
+
+  description.replaceChildren()
+
+  const heading = document.createElement('strong')
+  const detail = document.createElement('span')
+
+  if (contributionEligibility === 'contributed') {
+    heading.textContent =
+      "You've already left a little life behind."
+
+    detail.textContent =
+      'Thank you for being part of this world.'
+
+    if (contributedAnimal) {
+      detail.textContent +=
+        ' Your contribution: ' +
+        wildlifeTitle(contributedAnimal) + '.'
+    }
+
+  } else if (contributionEligibility === 'checking') {
+    heading.textContent =
+      'Connecting to our shared world...'
+
+    detail.textContent =
+      'Checking your contribution eligibility.'
+
+  } else if (contributionEligibility === 'unavailable') {
+    heading.textContent =
+      'The shared world is temporarily unavailable.'
+
+    detail.textContent =
+      'You can still explore wildlife and preview behaviours.'
+
+  } else {
+    heading.textContent =
+      'Leave a little life behind.'
+
+    detail.textContent =
+      'Choose one creature to become part of this shared world.'
+  }
+
+  description.append(
+    heading,
+    document.createElement('br'),
+    detail
+  )
+
+  wildlifeCatalogue
+    .querySelectorAll<HTMLButtonElement>(
+      '.wildlife-contribute'
+    )
+    .forEach(button => {
+
+      // Submission remains disabled until Step 10.4.
+      button.disabled = true
+
+      button.textContent =
+        contributionEligibility === 'contributed'
+          ? 'Already contributed'
+          : contributionEligibility === 'checking'
+          ? 'Checking...'
+          : contributionEligibility === 'unavailable'
+          ? 'Temporarily unavailable'
+          : 'Welcome this creature'
+    })
+}
+
 function renderWildlifeCollection() {
   refreshWildlifePopulation()
 
@@ -2102,6 +2221,7 @@ function renderWildlifeCollection() {
     const add = document.createElement('button')
     add.type = 'button'
     add.textContent = 'Welcome this creature'
+    add.classList.add('wildlife-contribute')
     add.disabled = true
 
     add.setAttribute(
@@ -2159,6 +2279,7 @@ function renderWildlifeCollection() {
     wildlifeResidents.textContent =
       'Our shared planet is waiting for its first resident.'
   }
+  updateContributionEligibility()
 }
 
 function selectWildlifeTab(discover: boolean) {
@@ -2184,6 +2305,7 @@ function openWildlifeCollection() {
 
   renderWildlifeCollection()
   wildlifeDialog.showModal()
+  void refreshContributionEligibility()
   startWildlifePreviews()
 }
 
