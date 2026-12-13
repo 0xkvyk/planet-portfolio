@@ -1091,7 +1091,7 @@ async function exitHouse() {
 
   houseState = 'exitOpening'
 
-  if (aboutDialog.open) aboutDialog.close()
+  await fadePortfolioPanel(aboutDialog)
 
   await animateHouse(350, p => {
     houseDoor = p
@@ -1260,7 +1260,7 @@ async function descendMountain() {
 
   mountainState = 'descending'
 
-  if (certDialog.open) certDialog.close()
+  await fadePortfolioPanel(certDialog)
 
   await animateHouse(7000, p => {
     mountainProgress = 1 - p
@@ -1553,7 +1553,11 @@ async function enterBoatCabin() {
 }
 
 async function leaveBoatCabin() {
-  if (projectsDialog.open) projectsDialog.close()
+  if (boatCabinState !== 'inside') return
+
+  boatCabinState = 'exitOpening'
+
+  await fadePortfolioPanel(projectsDialog)
 
   await cabinStage('exitOpening', 400)
   await cabinStage('exiting', 450)
@@ -1936,13 +1940,13 @@ function openArticlesJournal(): Promise<void> {
   })
 }
 
-function closeArticlesJournal() {
+async function closeArticlesJournal() {
   if (!resolveJournalExit) return
-
-  articlesDialog.close()
 
   const resume = resolveJournalExit
   resolveJournalExit = null
+
+  await fadePortfolioPanel(articlesDialog)
 
   resume()
 }
@@ -3286,3 +3290,136 @@ document.addEventListener('visibilitychange', () => {
     cancelCharacterJump()
   }
 })
+
+
+// The open portfolio dialog determines the interface mode.
+// Existing landmark controllers remain responsible for travel.
+
+function initializePortfolioInterface() {
+  const panels = [
+    aboutDialog,
+    certDialog,
+    projectsDialog,
+    articlesDialog
+  ]
+
+  function synchronizeInterface() {
+    const activePanel = panels.find(panel => panel.open)
+
+    document.body.classList.toggle(
+      'portfolio-mode',
+      Boolean(activePanel)
+    )
+
+    if (activePanel) {
+      document.body.dataset.activePortfolio = activePanel.id
+    } else {
+      delete document.body.dataset.activePortfolio
+    }
+  }
+
+  // Observe native dialog state changes without modifying
+  // the existing departure and arrival animations.
+
+  const observer = new MutationObserver(
+    synchronizeInterface
+  )
+
+  for (const panel of panels) {
+    observer.observe(panel, {
+      attributes: true,
+      attributeFilter: ['open']
+    })
+
+    panel.addEventListener(
+      'close',
+      synchronizeInterface
+    )
+  }
+
+  synchronizeInterface()
+}
+
+initializePortfolioInterface()
+
+
+// Align every portfolio panel with the existing destination cards.
+function initializePortfolioLayout() {
+  const navigation = document.getElementById('destination-cards')
+
+  if (!navigation) return
+
+  function updateLayout() {
+    if (!navigation) return
+
+    const bounds = navigation.getBoundingClientRect()
+    const viewportWidth = document.documentElement.clientWidth
+
+    const availableWidth = Math.max(
+      0,
+      Math.min(viewportWidth, bounds.left - 16)
+    )
+
+    document.documentElement.style.setProperty(
+      '--portfolio-panel-width',
+      `${availableWidth}px`
+    )
+  }
+
+  const observer = new ResizeObserver(updateLayout)
+  observer.observe(navigation)
+
+  window.addEventListener('resize', updateLayout)
+
+  // Recalculate whenever a portfolio section opens or closes.
+  const interfaceObserver = new MutationObserver(updateLayout)
+
+  interfaceObserver.observe(document.body, {
+    attributes: true,
+    attributeFilter: ['class']
+  })
+
+  updateLayout()
+}
+
+initializePortfolioLayout()
+
+
+// Dissolve portfolio content before the departure cinematic.
+const departingPortfolioPanels = new WeakMap<
+  HTMLDialogElement,
+  Promise<void>
+>()
+
+// Close the panel smoothly before continuing the
+// existing landmark departure sequence.
+function fadePortfolioPanel(
+  panel: HTMLDialogElement
+): Promise<void> {
+  const pending = departingPortfolioPanels.get(panel)
+
+  if (pending) return pending
+  if (!panel.open) return Promise.resolve()
+
+  const departure = (async () => {
+    if (!reduced) {
+      panel.classList.add('portfolio-leaving')
+
+      await new Promise<void>(resolve => {
+        window.setTimeout(resolve, 280)
+      })
+    }
+
+    if (panel.open) panel.close()
+
+    panel.classList.remove('portfolio-leaving')
+  })()
+
+  departingPortfolioPanels.set(panel, departure)
+
+  void departure.finally(() => {
+    departingPortfolioPanels.delete(panel)
+  })
+
+  return departure
+}
