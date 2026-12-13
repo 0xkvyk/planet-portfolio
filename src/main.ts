@@ -1,3 +1,4 @@
+import { startPlanetSync } from './services/planet-sync'
 import { createAnimalPreview, startWildlifePreviews, stopWildlifePreviews, previewSignatureAction } from './wildlife-preview'
 import { animalBehaviours } from './planet-art/animal-behaviour.js'
 import { navigationStep } from './navigation.js'
@@ -9,7 +10,7 @@ import { projects } from './content/projects'
 import { certifications } from './content/certifications'
 import { about } from './content/about'
 import './style.css'
-import { catalogue, resolveAnimal, arrivalAngle, type Resident } from './planet-art/wildlife.js'
+import { catalogue, type Resident } from './planet-art/wildlife.js'
 import { frame, deg, W, H } from './planet-art/scene.js'
 import { PAL } from './planet-art/engine.js'
 
@@ -28,42 +29,16 @@ let swimHeadLeft = false
 let characterMoving = false
 let characterDistance = 0
 let lastCharacterMovement = 0
-const residentsKey = 'planet:residents:v2'
 const welcomeKey = 'planet:welcomed:v2'
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const form = document.querySelector<HTMLFormElement>('#animal-form')!
-const input = document.querySelector<HTMLInputElement>('#animal-name')!
 const status = document.querySelector<HTMLParagraphElement>('#animal-status')!
 const list = document.querySelector<HTMLDataListElement>('#animal-list')!
 const openAnimal = document.querySelector<HTMLButtonElement>('#open-animal')!
 function readLocal(key: string) { try { return localStorage.getItem(key) } catch { return null } }
 function saveLocal(key: string, value: string) { try { localStorage.setItem(key, value) } catch { /* Session still works. */ } }
-function loadResidents(): Resident[] {
-  try {
-    const data: unknown = JSON.parse(readLocal(residentsKey) ?? '[]')
-    if (!Array.isArray(data)) return []
+const residents: Resident[] = []
 
-    for (const resident of data) {
-      if (resident && resident.name === 'scarlet macaw') {
-        resident.name = 'pigeon'
-      }
-    }
-
-
-    return data.filter((r): r is Resident =>
-      r &&
-      typeof r.name === 'string' &&
-      Number.isFinite(r.id) &&
-      Number.isFinite(r.angle) &&
-      Number.isFinite(r.born) &&
-      resolveAnimal(r.name)?.[0] === r.name
-    ).slice(-50)
-  } catch {
-    return []
-  }
-}
-
-const residents = loadResidents()
 
 
 let houseState = 'outside'
@@ -850,20 +825,12 @@ function closeAnimalPrompt() {
 }
 openAnimal.addEventListener('click', openWildlifeCollection)
 document.querySelector('#skip-animal')!.addEventListener('click', closeAnimalPrompt)
-form.addEventListener('submit', (event) => {
+
+form.addEventListener('submit', event => {
   event.preventDefault()
-  const row = resolveAnimal(input.value)
-  if (!row) { status.textContent = 'Choose a creature from the suggestions.'; return }
-  const id = (residents[residents.length - 1]?.id ?? 0) + 1
-  const target = arrivalAngle(row, angle)
-  residents.push({ name: row[0], id, angle: target, born: Date.now() })
-  if (residents.length > 50) residents.shift()
-  saveLocal(residentsKey, JSON.stringify(residents))
-  input.value = ''
-  closeAnimalPrompt()
-  status.textContent = `Your ${row[0]} joined the planet. ${residents.length} of 50 residents.`
-  draw()
+  status.textContent = 'Shared wildlife contributions are coming soon.'
 })
+
 window.setInterval(() => {
   if (houseState === 'outside' && performance.now() - lastCharacterMovement > 150) {
     characterMoving = false
@@ -875,7 +842,7 @@ window.setInterval(() => {
   }
 }, 125)
 
-status.textContent = `${residents.length} of 50 residents.`
+status.textContent = `${residents.length} of 20 residents.`
 
 
 // The content is deliberately independent of the rendering code.
@@ -2070,69 +2037,18 @@ function wildlifeTitle(name: string) {
 
 function refreshWildlifePopulation() {
   wildlifePopulation.textContent =
-    residents.length + ' of 50 residents'
+    residents.length + ' of 20 residents'
 
   wildlifeCapacity.value = residents.length
 
   status.textContent =
-    residents.length + ' of 50 residents.'
+    residents.length + ' of 20 residents.'
 }
 
-function persistWildlife() {
-  saveLocal(residentsKey, JSON.stringify(residents))
-  refreshWildlifePopulation()
-  draw()
-}
 
-function addWildlife(name: string) {
-  if (residents.length >= 50) {
-    wildlifeMessage.textContent =
-      'Your planet is full. Remove a resident to make room.'
-    return
-  }
-
-  const row = resolveAnimal(name)
-
-  if (!row) return
-
-  // Preserve unique IDs after individual residents are removed.
-  const id = residents.reduce(
-    (highest, resident) => Math.max(highest, resident.id),
-    0
-  ) + 1
-
-  residents.push({
-    name: row[0],
-    id,
-    angle: arrivalAngle(row, angle),
-    born: Date.now()
-  })
-
-  persistWildlife()
-
+function addWildlife(_name: string) {
   wildlifeMessage.textContent =
-    wildlifeTitle(name) + ' joined your planet.'
-
-  renderWildlifeCollection()
-}
-
-function removeWildlife(id: number) {
-  const index = residents.findIndex(
-    resident => resident.id === id
-  )
-
-  if (index < 0) return
-
-  const resident = residents[index]!
-
-  residents.splice(index, 1)
-
-  persistWildlife()
-
-  wildlifeMessage.textContent =
-    wildlifeTitle(resident.name) + ' left your planet.'
-
-  renderWildlifeCollection()
+    'Shared wildlife contributions are coming soon.'
 }
 
 function renderWildlifeCollection() {
@@ -2181,12 +2097,12 @@ function renderWildlifeCollection() {
 
     const population = document.createElement('p')
     population.className = 'wildlife-count'
-    population.textContent = count + ' on your planet'
+    population.textContent = count + ' on the shared planet'
 
     const add = document.createElement('button')
     add.type = 'button'
-    add.textContent = '+ Add resident'
-    add.disabled = residents.length >= 50
+    add.textContent = 'Welcome this creature'
+    add.disabled = true
 
     add.setAttribute(
       'aria-label',
@@ -2235,26 +2151,13 @@ function renderWildlifeCollection() {
     const name = document.createElement('span')
     name.textContent = wildlifeTitle(resident.name)
 
-    const remove = document.createElement('button')
-    remove.type = 'button'
-    remove.textContent = 'Remove'
-
-    remove.setAttribute(
-      'aria-label',
-      'Remove ' + resident.name
-    )
-
-    remove.addEventListener('click', () => {
-      removeWildlife(resident.id)
-    })
-
-    row.append(name, remove)
+    row.append(name)
     wildlifeResidents.append(row)
   }
 
   if (residents.length === 0) {
     wildlifeResidents.textContent =
-      'Your planet is waiting for its first resident.'
+      'Our shared planet is waiting for its first resident.'
   }
 }
 
@@ -2328,3 +2231,56 @@ window.addEventListener('keydown', event => {
     event.preventDefault()
   }
 }, true)
+
+
+// The shared database is the authoritative population source.
+let sharedPopulationReady = false
+
+function initializeSharedPopulation() {
+  status.textContent = 'Connecting to the shared planet...'
+
+  try {
+    startPlanetSync(
+      snapshot => {
+        const previous = JSON.stringify(residents)
+        const incoming = JSON.stringify(snapshot.residents)
+
+        // Preserve the array reference used by the planet renderer.
+        residents.splice(
+          0,
+          residents.length,
+          ...snapshot.residents
+        )
+
+        sharedPopulationReady = true
+
+        refreshWildlifePopulation()
+
+        // Avoid rebuilding animated cards when nothing has changed.
+        if (
+          wildlifeDialog.open &&
+          previous !== incoming
+        ) {
+          renderWildlifeCollection()
+        }
+
+        draw()
+      },
+
+      error => {
+        console.error('Shared population connection:', error)
+
+        status.textContent = sharedPopulationReady
+          ? 'Shared population temporarily offline.'
+          : 'Unable to connect to the shared planet.'
+      }
+    )
+  } catch (error) {
+    console.error('Shared population initialization:', error)
+
+    status.textContent =
+      'Shared population configuration unavailable.'
+  }
+}
+
+initializeSharedPopulation()
