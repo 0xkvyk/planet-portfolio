@@ -738,7 +738,10 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const zone = insect ? 'city' : row[1]
     const seed = a.id % 17
     const age = Math.max(0, now - a.born) / 1000
-    const t = reduced ? 0 : Math.max(0, age - 0.8)
+    // Basic wildlife movement continues in reduced-motion mode.
+    // Elaborate actions and transitions remain suppressed.
+    const motionSpeed = reduced ? 0.5 : 1
+    const t = Math.max(0, age - 0.8) * motionSpeed
     const route = residentRoute(zone, insect ? 57 : a.angle, a.id, t)
     // Hold the dog's location while it sits and scratches.
     const dogAction = a.name === 'dog'
@@ -764,24 +767,20 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
     const f = wrap(angle - camera)
     if (Math.abs(f) > 1.35) continue
 
-    const phase = reduced ? 0 : Math.floor(t * 5) % 2
+    const phase = Math.floor(t * 5) % 2
     const wet = zone === 'water' ||
       (zone === 'shore' && route.degrees >= 180)
 
     const coastal = ['otter', 'penguin', 'sea turtle'].includes(a.name)
 
-    const animationPhase = reduced
-      ? 0
-      : Math.floor(t * (wet ? 7 : 4))
+    const animationPhase = Math.floor(t * (wet ? 7 : 4))
 
     const extendedNames = [
       'fennec fox', 'armadillo', 'alpine ibex',
       'snow leopard', 'pigeon', 'phoenix'
     ]
 
-    const extendedFrame = reduced
-      ? 0
-      : Math.floor(t * (
+    const extendedFrame = Math.floor(t * (
           zone === 'sky' ? 8 : 5
         )) % (a.name === 'armadillo' ? 12 : 4)
 
@@ -794,8 +793,8 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
         : extendedNames.includes(a.name)
           ? art(a.name, row[1], extendedFrame)
           : art(a.name, row[1],
-            a.name === 'dragon' && !reduced
-              ? Math.floor(age * 7) % 4
+            a.name === 'dragon'
+              ? Math.floor(t * 7) % 4
               : phase)
 
     const behaviour = getAnimalBehaviour(
