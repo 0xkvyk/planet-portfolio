@@ -25,32 +25,73 @@ programmatically using a custom pixel-art rendering engine.
 
 ---
 
+<!-- GALLERY-START -->
+
+## Gameplay Gallery
+
+### Planet Overview
+
+<img src="docs/screenshots/planet-overview.png" alt="Planet Overview" width="800">
+
+### Modern City
+
+<img src="docs/screenshots/modern-city.png" alt="Modern City" width="800">
+
+### Technical Ice Climbing
+
+<img src="docs/screenshots/ice-climbing.png" alt="Technical Ice Climbing" width="800">
+
+### Milky Way Above Everest
+
+<img src="docs/screenshots/milky-way.png" alt="Milky Way Above Everest" width="800">
+
+### Paragliding Descent
+
+<img src="docs/screenshots/paragliding.png" alt="Paragliding Descent" width="800">
+
+### Rope Ladder Boarding
+
+<img src="docs/screenshots/boat-boarding.png" alt="Rope Ladder Boarding" width="800">
+
+### Jumping Overboard
+
+<img src="docs/screenshots/ocean-splash.png" alt="Jumping Overboard" width="800">
+
+### Underground Amber Chamber
+
+<img src="docs/screenshots/amber-chamber.png" alt="Underground Amber Chamber" width="800">
+
+<!-- GALLERY-END -->
+
+---
+
 ## Table of Contents
 
-- [Visual Architecture](#visual-architecture)
-- [1. Project Overview](#1-project-overview)
-- [2. Features](#2-features)
-- [3. Controls](#3-controls)
-- [4. Modern City](#4-modern-city)
-- [5. Mountain Expedition](#5-mountain-expedition)
-- [6. Ocean Expedition](#6-ocean-expedition)
-- [7. Desert and Underground Exploration](#7-desert-and-underground-exploration)
-- [8. Wildlife System](#8-wildlife-system)
-- [9. Character Animation System](#9-character-animation-system)
-- [10. Custom Pixel-Art Rendering Engine](#10-custom-pixel-art-rendering-engine)
-- [11. Camera System](#11-camera-system)
-- [12. Environmental Effects](#12-environmental-effects)
-- [13. Interaction Architecture](#13-interaction-architecture)
-- [14. Content Management](#14-content-management)
-- [15. Technology Stack](#15-technology-stack)
-- [16. Project Structure](#16-project-structure)
-- [17. Installation and Development](#17-installation-and-development)
-- [18. Automated Testing](#18-automated-testing)
-- [19. Engineering Challenges and Solutions](#19-engineering-challenges-and-solutions)
-- [20. Design Principles](#20-design-principles)
-- [21. Development Status](#21-development-status)
-- [22. Future Improvements](#22-future-improvements)
-- [Author](#author)
+- #gameplay-gallery
+- #visual-architecture
+- #1-project-overview
+- #2-features
+- #3-controls
+- #4-modern-city
+- #5-mountain-expedition
+- #6-ocean-expedition
+- #7-desert-and-underground-exploration
+- #8-wildlife-system
+- #9-character-animation-system
+- #10-custom-pixel-art-rendering-engine
+- #11-camera-system
+- #12-environmental-effects
+- #13-interaction-architecture
+- #14-content-management
+- #15-technology-stack
+- #16-project-structure
+- #17-installation-and-development
+- #18-automated-testing
+- #19-engineering-challenges-and-solutions
+- #20-design-principles
+- #21-development-status
+- #22-future-improvements
+- #author
 
 ---
 
