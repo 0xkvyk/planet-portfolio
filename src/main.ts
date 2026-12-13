@@ -1,3 +1,11 @@
+
+import { createTurnstileChallenge } from './services/turnstile'
+import {
+  getVisitorSession,
+  ensureVisitorIdentity
+} from './services/visitor-identity'
+import { contributeAnimal } from './services/planet-contributions'
+import { arrivalAngle } from './planet-art/wildlife.js'
 import { getContributionStatus } from './services/visitor-identity'
 import { startPlanetSync } from './services/planet-sync'
 import { createAnimalPreview, startWildlifePreviews, stopWildlifePreviews, previewSignatureAction } from './wildlife-preview'
@@ -2462,7 +2470,9 @@ function openContributionConfirmation(name: string) {
   )
 
   contributionMessage.textContent =
-    'Contribution verification will be available shortly.'
+    'Preparing secure contribution...'
+
+  void prepareContributionVerification()
 
   confirmContributionButton.disabled = true
 
@@ -2483,6 +2493,10 @@ function openContributionConfirmation(name: string) {
 }
 
 function closeContributionConfirmation() {
+  if (contributionSubmitting) return
+
+  clearContributionVerification()
+
   delete contributionConfirmation.dataset.animal
 
   contributionConfirmation.hidden = true
@@ -2507,3 +2521,266 @@ wildlifeDialog.addEventListener(
   'close',
   closeContributionConfirmation
 )
+
+
+// Protected wildlife contribution workflow.
+
+const contributionSecurity =
+  document.querySelector<HTMLElement>(
+    '#contribution-security'
+  )!
+
+const contributionTurnstile =
+  document.querySelector<HTMLElement>(
+    '#contribution-turnstile'
+  )!
+
+const cancelContributionButton =
+  document.querySelector<HTMLButtonElement>(
+    '#cancel-contribution'
+  )!
+
+const closeWildlifeButton =
+  document.querySelector<HTMLButtonElement>(
+    '#close-wildlife'
+  )!
+
+let captchaToken = ''
+let contributionSubmitting = false
+let verificationRequest = 0
+let verificationReady = false
+
+let contributionChallenge:
+  Awaited<ReturnType<typeof createTurnstileChallenge>>
+  | null = null
+
+function clearContributionVerification() {
+  verificationRequest++
+
+  contributionChallenge?.remove()
+  contributionChallenge = null
+
+  captchaToken = ''
+  verificationReady = false
+
+  contributionTurnstile.replaceChildren()
+  contributionSecurity.hidden = true
+
+  confirmContributionButton.disabled = true
+}
+
+function updateConfirmationButton() {
+  confirmContributionButton.disabled =
+    contributionSubmitting ||
+    !verificationReady ||
+    contributionEligibility !== 'eligible'
+}
+
+async function prepareContributionVerification() {
+  clearContributionVerification()
+
+  const request = verificationRequest
+
+  contributionMessage.textContent =
+    'Preparing secure contribution...'
+
+  try {
+    const session = await getVisitorSession()
+
+    if (request !== verificationRequest) return
+
+    if (session) {
+      verificationReady = true
+
+      contributionMessage.textContent =
+        'Your creature is ready to join our world.'
+
+      updateConfirmationButton()
+      return
+    }
+
+    contributionSecurity.hidden = false
+
+    contributionMessage.textContent =
+      'Complete the security verification to continue.'
+
+    const challenge = await createTurnstileChallenge(
+      contributionTurnstile,
+
+      token => {
+        if (request !== verificationRequest) return
+
+        captchaToken = token
+        verificationReady = Boolean(token)
+
+        if (token) {
+          contributionMessage.textContent =
+            'Verification complete. Ready to contribute.'
+        }
+
+        updateConfirmationButton()
+      },
+
+      message => {
+        if (request !== verificationRequest) return
+
+        verificationReady = false
+        contributionMessage.textContent = message
+        updateConfirmationButton()
+      }
+    )
+
+    if (request !== verificationRequest) {
+      challenge.remove()
+      return
+    }
+
+    contributionChallenge = challenge
+
+  } catch (error) {
+    if (request !== verificationRequest) return
+
+    console.error('Contribution verification:', error)
+
+    contributionMessage.textContent =
+      'Security verification is unavailable. Please choose your creature again.'
+
+    verificationReady = false
+    updateConfirmationButton()
+  }
+}
+
+function setContributionBusy(busy: boolean) {
+  contributionSubmitting = busy
+
+  cancelContributionButton.disabled = busy
+  closeWildlifeButton.disabled = busy
+
+  confirmContributionButton.textContent = busy
+    ? 'Welcoming your creature...'
+    : 'Confirm contribution'
+
+  updateConfirmationButton()
+}
+
+async function submitWildlifeContribution() {
+  if (
+    contributionSubmitting ||
+    !verificationReady ||
+    contributionEligibility !== 'eligible'
+  ) return
+
+  const name = contributionConfirmation.dataset.animal
+
+  const animal = catalogue.find(
+    ([animalName]) => animalName === name
+  )
+
+  if (!animal) return
+
+  setContributionBusy(true)
+
+  let completed = false
+
+  try {
+    contributionMessage.textContent =
+      'Verifying your contribution...'
+
+    await ensureVisitorIdentity(captchaToken)
+
+    const eligibility = await getContributionStatus()
+
+    if (eligibility.has_contributed) {
+      contributionEligibility = 'contributed'
+      contributedAnimal = eligibility.animal_name ?? null
+      completed = true
+      return
+    }
+
+    const result = await contributeAnimal(
+      animal[0],
+      arrivalAngle(animal, angle)
+    )
+
+    if (!result.success) {
+      if (result.reason === 'already_contributed') {
+        const existing = await getContributionStatus()
+
+        contributionEligibility = 'contributed'
+        contributedAnimal = existing.animal_name ?? null
+        completed = true
+        return
+      }
+
+      throw new Error('The contribution could not be completed.')
+    }
+
+    contributionEligibility = 'contributed'
+    contributedAnimal = animal[0]
+    completed = true
+
+    wildlifeMessage.textContent =
+      'Your ' + animal[0] +
+      ' has joined the planet. Every visitor can now discover it.'
+
+    // The existing synchronization service retrieves
+    // the authoritative population from PostgreSQL.
+
+  } catch (error) {
+    console.error('Wildlife contribution:', error)
+
+    contributionMessage.textContent =
+      'Unable to complete your contribution. Checking its status...'
+
+    try {
+      const existing = await getContributionStatus()
+
+      if (existing.has_contributed) {
+        contributionEligibility = 'contributed'
+        contributedAnimal = existing.animal_name ?? null
+        completed = true
+
+        wildlifeMessage.textContent =
+          "You've already left a little life behind. " +
+          'Thank you for being part of this world.'
+      } else {
+        contributionMessage.textContent =
+          'Your contribution was not completed. Choose another or try again.'
+      }
+    } catch {
+      contributionEligibility = 'unavailable'
+
+      contributionMessage.textContent =
+        'Unable to verify your contribution status. Reopen Wildlife before trying again.'
+    }
+
+  } finally {
+    setContributionBusy(false)
+
+    if (completed) {
+      closeContributionConfirmation()
+      updateContributionEligibility()
+
+      if (!wildlifeMessage.textContent) {
+        wildlifeMessage.textContent =
+          "You've already left a little life behind. " +
+          'Thank you for being part of this world.'
+      }
+    } else {
+      clearContributionVerification()
+    }
+  }
+}
+
+confirmContributionButton.addEventListener(
+  'click',
+  () => {
+    void submitWildlifeContribution()
+  }
+)
+
+wildlifeDialog.addEventListener('cancel', event => {
+  if (contributionSubmitting) {
+    event.preventDefault()
+  }
+})
