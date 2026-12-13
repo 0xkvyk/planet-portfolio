@@ -22,7 +22,7 @@
         <p id="animal-status" role="status"></p>
       </section>
       <div class="controls" aria-label="Planet controls">
-        <button id="open-animal" type="button">Add animal</button>
+        <button id="open-animal" type="button">Wildlife</button>
         <button id="left" type="button" aria-label="Move left">←</button>
         <button id="right" type="button" aria-label="Move right">→</button>
         <button type="button" data-angle="45" aria-label="Travel to About Me">About</button>
@@ -130,6 +130,41 @@
     </button>
   </div>
 </dialog>
+
+
+<section id="planet-welcome"
+         aria-labelledby="welcome-heading"
+         hidden>
+
+  <span class="welcome-eyebrow">
+    WELCOME TO MY WORLD
+  </span>
+
+  <h2 id="welcome-heading">
+    A little planet.<br>
+    A lot to discover.
+  </h2>
+
+  <p>
+    Explore four unique regions, discover my work
+    and follow my learning journey.
+  </p>
+
+  <div class="welcome-actions">
+    <button id="start-exploring" type="button">
+      Start exploring
+    </button>
+
+    <button id="welcome-wildlife" type="button">
+      Add wildlife
+    </button>
+  </div>
+
+  <p class="welcome-hint">
+    A / D to move. Choose a destination to travel.
+  </p>
+
+</section>
 
 </main>
     <script type="module" src="/src/main.ts"></script>

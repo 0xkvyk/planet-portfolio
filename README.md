@@ -63,6 +63,8 @@ programmatically using a custom pixel-art rendering engine.
 
 ## Table of Contents
 
+- [Intelligent Destination Navigation](#intelligent-destination-navigation)
+
 - [Gameplay Gallery](#gameplay-gallery)
 - [Visual Architecture](#visual-architecture)
 - [1. Project Overview](#1-project-overview)
@@ -1542,6 +1544,176 @@ flowchart TD
     Q --> R["Resume walking"]
     R --> S["Surface weathering expires"]
 ```
+
+
+## Intelligent Destination Navigation
+
+The portfolio navigation uses content-oriented labels instead of
+geographical biome names, making professional information easier
+for visitors to discover.
+
+| Navigation button | Environment | Destination |
+|---|---|---|
+| About | Modern City | Private residence entrance |
+| Certs | Mountains | Everest climbing entrance |
+| Projects | Ocean | Expedition boat ladder |
+| Blog | Desert | Fossil excavation site |
+
+### Automatic Travel
+
+Selecting a destination initiates continuous character movement
+rather than instantly changing the planetary viewing angle.
+
+The character walks across land and uses the existing swimming
+animation when travelling through water.
+
+Automatic navigation reuses the same movement controller as
+manual keyboard navigation.
+
+This preserves character orientation, movement speed, animation
+progress and environmental transitions.
+
+The destination coordinates correspond to the interactive
+landmarks rather than the centres of their respective biomes.
+
+### Shortest Circular Route
+
+The navigation module calculates the shortest angular distance
+between the current position and the requested destination.
+
+```javascript
+function normalizeAngle(angle) {
+  return ((angle % 360) + 360) % 360
+}
+
+function shortestDelta(current, target) {
+  return normalizeAngle(target - current + 180) - 180
+}
+```
+
+The result determines whether the character should travel
+clockwise or anticlockwise around the planet.
+
+For example, travelling from 350 degrees to 10 degrees requires
+only 20 degrees of movement instead of 340 degrees.
+
+### Frame-Based Movement
+
+Automatic travel advances through requestAnimationFrame.
+
+The existing movement speed is 65 degrees per second.
+
+Each movement increment is calculated using elapsed frame time
+and the remaining angular distance.
+
+The movement step is limited to the remaining distance,
+preventing overshooting and unnecessary corrective movement.
+
+### Destination Arrival
+
+When the character reaches the selected landmark:
+
+1. Automatic movement stops.
+2. The travelling button highlight is removed.
+3. The character returns to its stationary pose.
+4. The contextual landmark interaction becomes available.
+
+Arrival does not automatically open a portfolio dialog.
+
+Visitors retain control over whether to initiate the landmark
+interaction.
+
+### Destination Switching and Cancellation
+
+Visitors can select a different destination during automatic
+surface travel.
+
+The movement controller recalculates the shortest route from
+the character's current position.
+
+Manual directional movement and Escape can cancel automatic
+navigation.
+
+Automatic movement also stops when the browser loses focus
+or the document becomes hidden.
+
+### Queued Landmark Departure
+
+The landmark departure controller is designed to reuse existing
+exit animations before initiating travel to another destination.
+
+| Current landmark | Departure sequence |
+|---|---|
+| Modern residence | Exit the house |
+| Everest summit | Deploy paraglider and descend |
+| Captain's cabin | Leave the cabin and return to ordinary movement |
+| Amber Chamber | Ascend the rope and restore the excavation |
+
+A queued destination is retained while the departure sequence
+is running.
+
+Ordinary surface navigation resumes only when the relevant
+interaction states permit movement.
+
+The latest accepted destination replaces the previous queued
+destination.
+
+Portfolio dialogs provide additional destination navigation
+buttons so visitors can request another landmark directly.
+
+Cross-landmark departure behaviour requires browser integration
+verification, particularly the transition from the boat cabin
+to ordinary swimming.
+
+### Navigation Architecture
+
+```mermaid
+flowchart TD
+    A["Select portfolio destination"] --> B{"Outside landmark?"}
+    B -->|Yes| F["Resolve landmark coordinates"]
+    B -->|No| C["Queue requested destination"]
+    C --> D["Execute existing departure sequence"]
+    D --> E{"Ordinary movement available?"}
+    E -->|No| E
+    E -->|Yes| F
+    F --> G["Calculate shortest circular route"]
+    G --> H["Advance using existing movement controller"]
+    H --> I{"Destination reached?"}
+    I -->|No| H
+    I -->|Yes| J["Stop and display interaction prompt"]
+```
+
+### Navigation Source Files
+
+| File | Responsibility |
+|---|---|
+| index.html | Destination navigation buttons |
+| src/navigation.js | Circular route calculations |
+| src/navigation.d.ts | TypeScript declarations |
+| src/main.ts | Movement and landmark departure coordination |
+| src/style.css | Destination highlights and dialog navigation |
+| tests/navigation.test.mjs | Navigation mathematics regression tests |
+
+### Automated Navigation Testing
+
+Eight dedicated navigation tests verify:
+
+- Angle normalization.
+- Shortest clockwise routes.
+- Shortest anticlockwise routes.
+- Incremental movement.
+- Arrival without overshooting.
+- Continuous movement across the world boundary.
+- Stationary arrival at the current destination.
+- Route completion between all four representative destinations.
+
+At commit dbdf3b1, the complete automated test suite contained
+103 passing tests.
+
+These tests validate navigation mathematics rather than complete
+browser-based landmark departure sequences.
+
+---
 
 ## 14. Content Management
 

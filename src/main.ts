@@ -251,7 +251,62 @@ function draw() {
   }
 }
 
+
+// Keep navigation consistent with the explorer's actual location.
+function updateNavigationDock() {
+  const currentAngle = ((angle % 360) + 360) % 360
+  const regionIndex = Math.floor(currentAngle / 90)
+
+  const regionKeys = ['45', '138', '226', '318']
+
+  const targets: Record<string, number> = {
+    '45': houseTarget,
+    '138': mountainTarget,
+    '226': boatTarget,
+    '318': fossilTarget
+  }
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    '.controls button[data-angle]'
+  )
+
+  for (const button of buttons) {
+    const key = button.dataset.angle || ''
+    const target = targets[key]
+
+    if (target === undefined) continue
+
+    const distance = Math.abs(
+      ((target - currentAngle + 540) % 360) - 180
+    )
+
+    const inRegion = key === regionKeys[regionIndex]
+
+    const travelling =
+      button.classList.contains('travelling')
+
+    const arrived =
+      inRegion &&
+      distance <= 2 &&
+      !characterMoving &&
+      !travelling
+
+    button.classList.toggle('current-region', inRegion)
+    button.classList.toggle('destination-arrived', arrived)
+
+    if (inRegion) {
+      if (button.getAttribute('aria-current') !== 'location') {
+        button.setAttribute('aria-current', 'location')
+      }
+    } else {
+      button.removeAttribute('aria-current')
+    }
+  }
+}
+
 function renderPlanetFrame() {
+  updateNavigationDock()
+
   fossilPrompt.hidden =
     !nearFossil() ||
     fossilState !== 'outside' ||
@@ -483,6 +538,176 @@ function clearTravel() {
   travelButton = null
 }
 
+
+interface QueuedDestination {
+  target: number
+  button: HTMLButtonElement
+}
+
+let queuedDestination: QueuedDestination | null = null
+let departureRunning = false
+
+const destinationLabels = {
+  '45': 'About',
+  '138': 'Certs',
+  '226': 'Projects',
+  '318': 'Blog'
+}
+
+function destinationTargets(): Record<string, number> {
+  return {
+    '45': houseTarget,
+    '138': mountainTarget,
+    '226': boatTarget,
+    '318': fossilTarget
+  }
+}
+
+function cancelQueuedDestination() {
+  if (queuedDestination) {
+    queuedDestination.button.classList.remove('travelling')
+    queuedDestination.button.removeAttribute('aria-busy')
+  }
+
+  queuedDestination = null
+}
+
+function currentLandmark(): string | null {
+  if (houseState !== 'outside') return '45'
+  if (mountainState !== 'outside') return '138'
+
+  if (
+    boatBusy ||
+    boatOnDeck ||
+    boatCabinState !== 'outside'
+  ) return '226'
+
+  if (fossilState !== 'outside') return '318'
+
+  return null
+}
+
+// Wait for an existing animation to finish without
+// interrupting its state or modifying its coordinates.
+function waitForTravelAvailability(
+  timeout = 60000
+): Promise<boolean> {
+  const started = performance.now()
+
+  return new Promise(resolve => {
+    function check() {
+      if (!queuedDestination) {
+        resolve(false)
+        return
+      }
+
+      if (canTravel()) {
+        resolve(true)
+        return
+      }
+
+      if (performance.now() - started >= timeout) {
+        resolve(false)
+        return
+      }
+
+      window.setTimeout(check, 50)
+    }
+
+    check()
+  })
+}
+
+async function processQueuedDestination() {
+  if (departureRunning || !queuedDestination) return
+
+  departureRunning = true
+
+  try {
+    if (houseState === 'inside') {
+      await exitHouse()
+
+    } else if (mountainState === 'summit') {
+      await descendMountain()
+
+    } else if (boatCabinState === 'inside') {
+      await leaveBoatCabin()
+
+    } else if (fossilState === 'readingJournal') {
+      closeArticlesJournal()
+    }
+
+    // Some exit handlers return before their entire
+    // environmental restoration sequence finishes.
+    const ready = await waitForTravelAvailability()
+
+    if (!ready || !queuedDestination) {
+      cancelQueuedDestination()
+      return
+    }
+
+    const next = queuedDestination
+
+    cancelQueuedDestination()
+
+    travelToDestination(
+      next.target,
+      next.button
+    )
+
+  } catch (error) {
+    cancelQueuedDestination()
+    console.error('Destination travel failed:', error)
+
+  } finally {
+    departureRunning = false
+  }
+}
+
+function requestDestination(key: string) {
+  const targets = destinationTargets()
+  const target = targets[key]
+
+  if (target === undefined) return
+
+  // Selecting the current landmark does not force an exit.
+  if (currentLandmark() === key) {
+    cancelQueuedDestination()
+    return
+  }
+
+  const button = document.querySelector<HTMLButtonElement>(
+    '.controls button[data-angle="' + key + '"]'
+  )
+
+  if (!button) return
+
+  if (canTravel() && !departureRunning) {
+    cancelQueuedDestination()
+    travelToDestination(target, button)
+    return
+  }
+
+  // Only initiate departure from a stable landmark state.
+  // Transitional animations must finish first.
+  const readyToLeave =
+    houseState === 'inside' ||
+    mountainState === 'summit' ||
+    boatCabinState === 'inside' ||
+    fossilState === 'readingJournal'
+
+  if (!readyToLeave && !departureRunning) return
+
+  cancelQueuedDestination()
+
+  queuedDestination = { target, button }
+
+  button.classList.add('travelling')
+  button.setAttribute('aria-busy', 'true')
+
+  void processQueuedDestination()
+}
+
 function travelToDestination(
   target: number,
   button: HTMLButtonElement
@@ -599,23 +824,15 @@ document.querySelector('#right')!.addEventListener('click', () => {
  stopMoving()
  go(angle + 3, 1)
 })
-document.querySelectorAll<HTMLButtonElement>('[data-angle]').forEach((button) => {
+
+document.querySelectorAll<HTMLButtonElement>(
+  '.controls [data-angle]'
+).forEach(button => {
   button.addEventListener('click', () => {
-   // Navigate to real interaction points, not biome centres.
-   const destinations: Record<string, number> = {
-     '45': houseTarget,
-     '138': mountainTarget,
-     '226': boatTarget,
-     '318': fossilTarget
-   }
-
-   const target = destinations[button.dataset.angle || '']
-
-   if (target !== undefined) {
-     travelToDestination(target, button)
-   }
- })
+    requestDestination(button.dataset.angle || '')
+  })
 })
+
 draw()
 
 for (const [name] of catalogue) {
@@ -623,7 +840,7 @@ for (const [name] of catalogue) {
   option.value = name
   list.append(option)
 }
-form.hidden = readLocal(welcomeKey) === '1'
+form.hidden = true
 function closeAnimalPrompt() {
   form.hidden = true
   saveLocal(welcomeKey, '1')
@@ -1662,3 +1879,137 @@ articlesDialog.addEventListener('keydown', event => {
 
 // Initialize optional developer diagnostics.
 performanceMonitor.initialize(canvas)
+
+
+function installDialogNavigation() {
+  const dialogs = [
+    { dialog: aboutDialog, current: '45' },
+    { dialog: certDialog, current: '138' },
+    { dialog: projectsDialog, current: '226' },
+    { dialog: articlesDialog, current: '318' }
+  ]
+
+  for (const { dialog, current } of dialogs) {
+    if (dialog.querySelector('.portfolio-travel')) continue
+
+    const nav = document.createElement('nav')
+
+    nav.className = 'portfolio-travel'
+    nav.setAttribute('aria-label', 'Portfolio destinations')
+
+    const label = document.createElement('p')
+    label.textContent = 'Explore another destination'
+    nav.append(label)
+
+    const buttons = document.createElement('div')
+    buttons.className = 'portfolio-travel-buttons'
+
+    for (const [key, title] of Object.entries(destinationLabels)) {
+      const button = document.createElement('button')
+
+      button.type = 'button'
+      button.textContent = title
+
+      if (key === current) {
+        button.disabled = true
+        button.setAttribute('aria-current', 'location')
+      } else {
+        button.addEventListener('click', () => {
+          requestDestination(key)
+        })
+      }
+
+      buttons.append(button)
+    }
+
+    nav.append(buttons)
+    dialog.append(nav)
+  }
+}
+
+installDialogNavigation()
+
+// Cancel an onward journey without interrupting
+// the departure animation already in progress.
+window.addEventListener('keydown', event => {
+  if (event.isComposing) return
+
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  ) return
+
+  if (
+    event.target instanceof HTMLElement &&
+    (
+      event.target.isContentEditable ||
+      event.target.closest('input, textarea, select')
+    )
+  ) return
+
+  if (
+    event.code === 'Escape' ||
+    movementKeys.has(event.code)
+  ) {
+    cancelQueuedDestination()
+  }
+})
+
+
+
+// Optional introduction for first-time visitors.
+const planetWelcome =
+  document.querySelector<HTMLElement>('#planet-welcome')!
+
+const planetWelcomeKey = 'planet-introduction-v1'
+
+planetWelcome.hidden =
+  readLocal(planetWelcomeKey) === '1'
+
+function dismissPlanetWelcome() {
+  if (planetWelcome.hidden) return
+
+  planetWelcome.hidden = true
+  saveLocal(planetWelcomeKey, '1')
+}
+
+document.querySelector('#start-exploring')!
+  .addEventListener('click', () => {
+    dismissPlanetWelcome()
+    canvas.focus()
+  })
+
+document.querySelector('#welcome-wildlife')!
+  .addEventListener('click', () => {
+    dismissPlanetWelcome()
+    openAnimal.click()
+  })
+
+// Exploring directly also dismisses the introduction.
+document.querySelectorAll(
+  '.controls button'
+).forEach(button => {
+  button.addEventListener(
+    'click',
+    dismissPlanetWelcome
+  )
+})
+
+window.addEventListener('keydown', event => {
+  if (event.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey) return
+
+  if (event.target instanceof HTMLElement &&
+      (
+        event.target.isContentEditable ||
+        event.target.closest('input, textarea, select')
+      )) return
+
+  if (movementKeys.has(event.code) ||
+      event.code === 'Escape') {
+    dismissPlanetWelcome()
+  }
+})
