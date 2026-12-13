@@ -734,3 +734,195 @@ body.exploring-underground #fossil-prompt {
     font-size: 21px;
   }
 }
+
+/* Wildlife collection */
+
+#wildlife-dialog {
+  width: min(780px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  overflow: auto;
+  box-sizing: border-box;
+  color: #e8e9ed;
+  background: #101722;
+  border: 1px solid #435268;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.4);
+}
+
+#wildlife-dialog::backdrop {
+  background: rgba(4, 8, 15, .55);
+}
+
+.wildlife-inner {
+  padding: 24px;
+}
+
+.wildlife-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wildlife-header h2 {
+  margin: 8px 0;
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.wildlife-eyebrow {
+  color: #dfb477;
+  letter-spacing: 3px;
+  font-size: 10px;
+}
+
+.wildlife-description {
+  color: #adb9ca;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+#wildlife-population {
+  margin-top: 20px;
+  color: #dfb477;
+  font-size: 13px;
+}
+
+#wildlife-capacity {
+  width: 100%;
+  height: 6px;
+  margin: 12px 0;
+  accent-color: #dfb477;
+}
+
+.wildlife-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+#wildlife-dialog button {
+  min-height: 35px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid #435268;
+  border-radius: 6px;
+  color: #d5dfed;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+#wildlife-dialog button:hover:not(:disabled) {
+  border-color: #dfb477;
+  color: #dfb477;
+}
+
+#wildlife-dialog button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+#wildlife-dialog button[aria-pressed="true"] {
+  color: #dfb477;
+  background: rgba(223,180,119,.1);
+  border-color: #dfb477;
+}
+
+.wildlife-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.wildlife-filters label {
+  color: #adb9ca;
+  font-size: 12px;
+}
+
+.wildlife-filters input,
+.wildlife-filters select {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 10px;
+  color: #e8e9ed;
+  background: #0b111b;
+  border: 1px solid #435268;
+  border-radius: 6px;
+}
+
+#wildlife-catalogue {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.wildlife-card {
+  padding: 15px;
+  background: #192331;
+  border: 1px solid #354254;
+  border-radius: 9px;
+}
+
+.wildlife-card h3 {
+  margin: 10px 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.wildlife-habitat {
+  color: #a5c9b5;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.wildlife-behaviour,
+.wildlife-count {
+  color: #adb9ca;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.wildlife-card button {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.wildlife-resident-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #354254;
+  font-size: 13px;
+}
+
+#wildlife-message {
+  color: #dfb477;
+  font-size: 12px;
+  min-height: 18px;
+}
+
+#wildlife-dialog :focus-visible {
+  outline: 2px solid #dfb477;
+  outline-offset: 2px;
+}
+
+#wildlife-dialog [hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .wildlife-inner {
+    padding: 16px;
+  }
+
+  .wildlife-filters {
+    grid-template-columns: 1fr;
+  }
+}

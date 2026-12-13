@@ -166,6 +166,71 @@
 
 </section>
 
+
+<dialog id="wildlife-dialog" aria-labelledby="wildlife-heading">
+  <div class="wildlife-inner">
+
+    <div class="wildlife-header">
+      <div>
+        <div class="wildlife-eyebrow">PLANET ECOLOGY</div>
+        <h2 id="wildlife-heading">Wildlife collection</h2>
+      </div>
+      <button id="close-wildlife" type="button"
+              aria-label="Close wildlife collection">Close</button>
+    </div>
+
+    <p class="wildlife-description">
+      Bring a little more life into the world.
+    </p>
+
+    <div id="wildlife-population" role="status"></div>
+
+    <progress id="wildlife-capacity"
+              max="50" value="0"
+              aria-label="Resident population"></progress>
+
+    <div class="wildlife-tabs">
+      <button id="wildlife-discover-tab"
+              type="button"
+              aria-pressed="true">Discover</button>
+      <button id="wildlife-residents-tab"
+              type="button"
+              aria-pressed="false">My residents</button>
+    </div>
+
+    <section id="wildlife-discover">
+      <div class="wildlife-filters">
+        <label>
+          Search
+          <input id="wildlife-search"
+                 type="search"
+                 placeholder="Find an animal">
+        </label>
+
+        <label>
+          Habitat
+          <select id="wildlife-habitat">
+            <option value="all">All habitats</option>
+            <option value="city">City</option>
+            <option value="alps">Mountains</option>
+            <option value="desert">Desert</option>
+            <option value="water">Ocean</option>
+            <option value="shore">Coastline</option>
+            <option value="sky">Sky</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="wildlife-catalogue"></div>
+    </section>
+
+    <section id="wildlife-residents" hidden></section>
+
+    <p id="wildlife-message" role="status"></p>
+
+  </div>
+</dialog>
+
 </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

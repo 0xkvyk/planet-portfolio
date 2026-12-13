@@ -1,3 +1,4 @@
+import { animalBehaviours } from './planet-art/animal-behaviour.js'
 import { navigationStep } from './navigation.js'
 import { performanceMonitor } from './performance-monitor'
 import { meteorState, celestialPixel } from './planet-art/celestial-effects.js'
@@ -846,7 +847,7 @@ function closeAnimalPrompt() {
   saveLocal(welcomeKey, '1')
   openAnimal.focus()
 }
-openAnimal.addEventListener('click', () => { form.hidden = false; input.focus() })
+openAnimal.addEventListener('click', openWildlifeCollection)
 document.querySelector('#skip-animal')!.addEventListener('click', closeAnimalPrompt)
 form.addEventListener('submit', (event) => {
   event.preventDefault()
@@ -860,7 +861,7 @@ form.addEventListener('submit', (event) => {
   input.value = ''
   closeAnimalPrompt()
   status.textContent = `Your ${row[0]} joined the planet. ${residents.length} of 50 residents.`
-  go(target)
+  draw()
 })
 window.setInterval(() => {
   if (houseState === 'outside' && performance.now() - lastCharacterMovement > 150) {
@@ -2016,3 +2017,291 @@ window.addEventListener('keydown', event => {
     dismissPlanetWelcome()
   }
 })
+
+
+// Wildlife collection and resident management.
+
+const wildlifeDialog =
+  document.querySelector<HTMLDialogElement>('#wildlife-dialog')!
+
+const wildlifeSearch =
+  document.querySelector<HTMLInputElement>('#wildlife-search')!
+
+const wildlifeHabitat =
+  document.querySelector<HTMLSelectElement>('#wildlife-habitat')!
+
+const wildlifePopulation =
+  document.querySelector<HTMLElement>('#wildlife-population')!
+
+const wildlifeCapacity =
+  document.querySelector<HTMLProgressElement>('#wildlife-capacity')!
+
+const wildlifeCatalogue =
+  document.querySelector<HTMLElement>('#wildlife-catalogue')!
+
+const wildlifeResidents =
+  document.querySelector<HTMLElement>('#wildlife-residents')!
+
+const wildlifeDiscover =
+  document.querySelector<HTMLElement>('#wildlife-discover')!
+
+const wildlifeMessage =
+  document.querySelector<HTMLElement>('#wildlife-message')!
+
+const discoverTab =
+  document.querySelector<HTMLButtonElement>('#wildlife-discover-tab')!
+
+const residentsTab =
+  document.querySelector<HTMLButtonElement>('#wildlife-residents-tab')!
+
+const habitatLabels: Record<string, string> = {
+  city: 'City',
+  alps: 'Mountains',
+  desert: 'Desert',
+  water: 'Ocean',
+  shore: 'Coastline',
+  sky: 'Sky'
+}
+
+function wildlifeTitle(name: string) {
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+function refreshWildlifePopulation() {
+  wildlifePopulation.textContent =
+    residents.length + ' of 50 residents'
+
+  wildlifeCapacity.value = residents.length
+
+  status.textContent =
+    residents.length + ' of 50 residents.'
+}
+
+function persistWildlife() {
+  saveLocal(residentsKey, JSON.stringify(residents))
+  refreshWildlifePopulation()
+  draw()
+}
+
+function addWildlife(name: string) {
+  if (residents.length >= 50) {
+    wildlifeMessage.textContent =
+      'Your planet is full. Remove a resident to make room.'
+    return
+  }
+
+  const row = resolveAnimal(name)
+
+  if (!row) return
+
+  // Preserve unique IDs after individual residents are removed.
+  const id = residents.reduce(
+    (highest, resident) => Math.max(highest, resident.id),
+    0
+  ) + 1
+
+  residents.push({
+    name: row[0],
+    id,
+    angle: arrivalAngle(row, angle),
+    born: Date.now()
+  })
+
+  persistWildlife()
+
+  wildlifeMessage.textContent =
+    wildlifeTitle(name) + ' joined your planet.'
+
+  renderWildlifeCollection()
+}
+
+function removeWildlife(id: number) {
+  const index = residents.findIndex(
+    resident => resident.id === id
+  )
+
+  if (index < 0) return
+
+  const resident = residents[index]!
+
+  residents.splice(index, 1)
+
+  persistWildlife()
+
+  wildlifeMessage.textContent =
+    wildlifeTitle(resident.name) + ' left your planet.'
+
+  renderWildlifeCollection()
+}
+
+function renderWildlifeCollection() {
+  refreshWildlifePopulation()
+
+  const query = wildlifeSearch.value
+    .trim()
+    .toLowerCase()
+
+  const selectedHabitat = wildlifeHabitat.value
+
+  wildlifeCatalogue.replaceChildren()
+  wildlifeResidents.replaceChildren()
+
+  const filtered = catalogue.filter(([name, habitat]) =>
+    name.toLowerCase().includes(query) &&
+    (
+      selectedHabitat === 'all' ||
+      selectedHabitat === habitat
+    )
+  )
+
+  for (const [name, habitat] of filtered) {
+    const card = document.createElement('article')
+    card.className = 'wildlife-card'
+
+    const tag = document.createElement('span')
+    tag.className = 'wildlife-habitat'
+    tag.textContent = habitatLabels[habitat] ?? habitat
+
+    const heading = document.createElement('h3')
+    heading.textContent = wildlifeTitle(name)
+
+    const behaviour = document.createElement('p')
+    behaviour.className = 'wildlife-behaviour'
+
+    const config = animalBehaviours[name]
+
+    behaviour.textContent = config
+      ? 'Signature action: ' + config.action.replace(/-/g, ' ')
+      : 'Ordinary roaming'
+
+    const count = residents.filter(
+      resident => resident.name === name
+    ).length
+
+    const population = document.createElement('p')
+    population.className = 'wildlife-count'
+    population.textContent = count + ' on your planet'
+
+    const add = document.createElement('button')
+    add.type = 'button'
+    add.textContent = '+ Add resident'
+    add.disabled = residents.length >= 50
+
+    add.setAttribute(
+      'aria-label',
+      'Add ' + name
+    )
+
+    add.addEventListener('click', () => {
+      addWildlife(name)
+    })
+
+    card.append(
+      tag, heading, behaviour, population, add
+    )
+
+    wildlifeCatalogue.append(card)
+  }
+
+  if (filtered.length === 0) {
+    wildlifeCatalogue.textContent = 'No matching creatures.'
+  }
+
+  for (const resident of residents) {
+    const row = document.createElement('div')
+    row.className = 'wildlife-resident-row'
+
+    const name = document.createElement('span')
+    name.textContent = wildlifeTitle(resident.name)
+
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.textContent = 'Remove'
+
+    remove.setAttribute(
+      'aria-label',
+      'Remove ' + resident.name
+    )
+
+    remove.addEventListener('click', () => {
+      removeWildlife(resident.id)
+    })
+
+    row.append(name, remove)
+    wildlifeResidents.append(row)
+  }
+
+  if (residents.length === 0) {
+    wildlifeResidents.textContent =
+      'Your planet is waiting for its first resident.'
+  }
+}
+
+function selectWildlifeTab(discover: boolean) {
+  wildlifeDiscover.hidden = !discover
+  wildlifeResidents.hidden = discover
+
+  discoverTab.setAttribute(
+    'aria-pressed', String(discover)
+  )
+
+  residentsTab.setAttribute(
+    'aria-pressed', String(!discover)
+  )
+}
+
+function openWildlifeCollection() {
+  if (!canTravel() || wildlifeDialog.open) return
+
+  stopMoving()
+
+  form.hidden = true
+  wildlifeMessage.textContent = ''
+
+  renderWildlifeCollection()
+  wildlifeDialog.showModal()
+}
+
+discoverTab.addEventListener('click', () => {
+  selectWildlifeTab(true)
+})
+
+residentsTab.addEventListener('click', () => {
+  selectWildlifeTab(false)
+})
+
+wildlifeSearch.addEventListener(
+  'input', renderWildlifeCollection
+)
+
+wildlifeHabitat.addEventListener(
+  'change', renderWildlifeCollection
+)
+
+document.querySelector('#close-wildlife')!
+  .addEventListener('click', () => {
+    wildlifeDialog.close()
+  })
+
+wildlifeDialog.addEventListener('close', () => {
+  openAnimal.focus()
+  draw()
+})
+
+// Prevent movement keys from reaching the planet
+// while the wildlife modal is open.
+window.addEventListener('keydown', event => {
+  if (!wildlifeDialog.open) return
+
+  if (event.code === 'Escape') return
+
+  event.stopImmediatePropagation()
+
+  if (
+    movementKeys.has(event.code) &&
+    !(event.target instanceof HTMLInputElement) &&
+    !(event.target instanceof HTMLSelectElement)
+  ) {
+    event.preventDefault()
+  }
+}, true)
