@@ -28,8 +28,8 @@ test('paraglider starts at the summit and lands at the mountain base', () => {
   const middle = paragliderPosition(0.5)
   const landing = paragliderPosition(1)
 
-  assert.equal(start.y, 39)
-  assert.equal(landing.y, 83)
+  assert.equal(start.y, 29)
+  assert.equal(landing.y, 107)
   assert.ok(middle.x > start.x + 20)
 })
 

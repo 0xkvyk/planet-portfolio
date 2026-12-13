@@ -1,3 +1,4 @@
+import { pigeonSprite } from './pigeon.js'
 import { Buf, N } from './engine.js'
 
 // Fennec fox
@@ -289,73 +290,6 @@ function snowLeopard(frame) {
 
 // Scarlet macaw
 // Red body, yellow shoulder coverts, blue flight feathers.
-function scarletMacaw(frame) {
-  const b = new Buf(35, 32)
-  const pose = frame % 4
-  const wingY = [2,8,18,10][pose]
-
-  // Long layered tail
-  b.poly([
-    [15,18],[4,29],[1,31],
-    [12,28],[20,20]
-  ], N.dusk)
-
-  b.poly([[17,19],[8,29],[16,26],[21,20]],N.oM)
-  b.line(15,21,6,30,N.fire)
-  b.line(18,22,11,29,N.tent)
-
-  // Far wing
-  b.poly([
-    [18,14],[6,wingY],[1,wingY+3],
-    [8,wingY+8],[17,19]
-  ], N.oD)
-
-  // Body
-  b.ell(19, 16, 8, 7, N.brick)
-  b.ell(19, 15, 7, 6, N.tent)
-  b.ell(21, 13, 4, 4, N.fire)
-
-  // Near wing, blue outer feathers
-  b.poly([
-    [18,14],[12,wingY],
-    [19,wingY+1],[26,wingY+5],
-    [24,18]
-  ],N.dusk)
-
-  b.poly([
-    [18,14],[13,wingY+2],
-    [20,wingY+3],[24,wingY+6],
-    [22,16]
-  ],N.oM)
-
-  // Golden shoulder feathers
-  b.poly([
-    [18,14],[15,wingY+4],
-    [20,wingY+5],[22,13]
-  ],N.flame)
-
-  b.line(17,wingY+4,19,14,N.fire)
-  b.line(21,wingY+6,23,17,N.oL)
-
-  // Scarlet head
-  b.ell(26,10,6,6,N.brick)
-  b.ell(26,9,5,5,N.fire)
-
-  // White facial patch
-  b.ell(29,10,4,3,N.core)
-  b.set(29,9,N.space)
-  b.set(28,9,N.star)
-
-  // Curved upper and lower beak
-  b.poly([[31,9],[34,10],[34,14],[31,13]],N.flame)
-  b.poly([[30,12],[34,14],[31,15]],N.space)
-
-  // Feather highlights
-  b.line(23,5,26,5,N.flame)
-  b.set(24,6,N.flame)
-
-  return b
-}
 
 // Phoenix
 // Mythical fire bird with layered golden wings and flowing tail.
@@ -453,7 +387,7 @@ export const extendedAnimalCatalogue = [
   ['armadillo', 'desert'],
   ['alpine ibex', 'alps'],
   ['snow leopard', 'alps'],
-  ['scarlet macaw', 'sky'],
+  ['pigeon', 'sky'],
   ['phoenix', 'sky'],
 ]
 
@@ -462,7 +396,7 @@ const spriteFactories = new Map([
   ['armadillo', armadillo],
   ['alpine ibex', alpineIbex],
   ['snow leopard', snowLeopard],
-  ['scarlet macaw', scarletMacaw],
+  ['pigeon', pigeonSprite],
   ['phoenix', phoenix],
 ])
 

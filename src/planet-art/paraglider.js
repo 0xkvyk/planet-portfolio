@@ -7,20 +7,18 @@ export function paragliderPosition(progress) {
   const p = clamp(progress)
 
   if (p < 0.15) {
-    // Prepare the canopy at the summit.
     return {
-      x: 39,
-      y: 39,
+      x: 63,
+      y: 29,
       canopy: smooth(p / 0.15),
       swing: 0
     }
   }
 
   if (p > 0.85) {
-    // Touch down and pack the equipment.
     return {
-      x: 39,
-      y: 83,
+      x: 58,
+      y: 107,
       canopy: 1,
       swing: 0
     }
@@ -29,9 +27,10 @@ export function paragliderPosition(progress) {
   const t = (p - 0.15) / 0.70
 
   return {
-    x: 39 + Math.sin(t * Math.PI) * 42,
-    y: 39 + 44 * smooth(t)
-      - Math.sin(t * Math.PI) * 7,
+    x: 63 - 5 * smooth(t)
+      + Math.sin(t * Math.PI) * 72,
+    y: 29 + 78 * smooth(t)
+      - Math.sin(t * Math.PI) * 9,
     canopy: 1,
     swing: Math.sin(t * Math.PI * 4) * 2
   }
@@ -165,11 +164,11 @@ export function paintParaglider(
   const sprite = paragliderSprite(progress)
 
   const ox = Math.round(
-    mountainCentre + position.x - 39 - sprite.w / 2
+    mountainCentre + position.x - 58 - sprite.w / 2
   )
 
   const oy = Math.round(
-    mountainBase + position.y - 83 - sprite.h + 2
+    mountainBase + position.y - 107 - sprite.h + 2
   )
 
   for (let y = 0; y < sprite.h; y++) {

@@ -32,7 +32,7 @@ export const animalBehaviours = {
   'butterfly':     { action: 'flower-rest', interval: 16, duration: 4 },
   'bee':           { action: 'pollen',      interval: 18, duration: 3 },
   'dragon':        { action: 'fire',        interval: 24, duration: 3 },
-  'scarlet macaw': { action: 'barrel-roll', interval: 22, duration: 3 },
+  'pigeon': { action: 'barrel-roll', interval: 22, duration: 3 },
   'phoenix':       { action: 'flare',       interval: 30, duration: 4 },
 }
 

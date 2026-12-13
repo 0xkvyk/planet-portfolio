@@ -19,16 +19,16 @@ function texture(x, y) {
 
 // Irregular natural cavern boundaries.
 const outline = [
-  [60, 0], [72, 0],
-  [73, 13], [70, 25],
+  [56, 0], [76, 0],
+  [77, 13], [74, 25],
   [85, 32], [98, 44],
   [108, 59], [106, 76],
   [96, 88], [79, 94],
   [56, 96], [32, 93],
   [12, 84], [4, 70],
   [5, 53], [18, 41],
-  [39, 33], [59, 28],
-  [62, 15]
+  [39, 33], [55, 28],
+  [56, 15]
 ]
 
 function crystal(b, x, y, height, colour, highlight) {
@@ -147,15 +147,15 @@ export function amberChamber(frame = 0, opened = 1) {
   b.poly(outline, N.earth)
 
   b.poly([
-    [63, 0], [69, 0],
-    [70, 28], [82, 35],
+    [59, 0], [73, 0],
+    [73, 28], [82, 35],
     [96, 47], [104, 61],
     [102, 76], [93, 85],
     [77, 90], [56, 92],
     [34, 89], [15, 81],
     [8, 68], [10, 55],
     [21, 44], [41, 37],
-    [64, 28]
+    [59, 28]
   ], N.space)
 
   // Mineral and sandstone texture.
@@ -235,7 +235,7 @@ export function amberChamber(frame = 0, opened = 1) {
   if (clamp(opened) < 1) {
     const cover = Math.round((1 - clamp(opened)) * 28)
 
-    b.rect(60, 0, 13, cover, N.earth)
+    b.rect(56, 0, 21, cover, N.earth)
 
     for (let y = 0; y < cover; y++) {
       b.set(61 + y % 10, y, N.dune)

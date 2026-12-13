@@ -4,7 +4,7 @@ import { extendedAnimalSprite } from './extended-animals.js'
 import { Buf, N, wrap, blit } from './engine.js'
 import * as original from './animals.js'
 import { giraffe } from './objects.js'
-export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["guinea pig", "city"], ["fox", "alps"], ["panda", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["camel", "desert"], ["kangaroo", "desert"], ["blue whale", "water"], ["orca", "water"], ["octopus", "water"], ["clownfish", "water"], ["sea turtle", "shore"], ["otter", "shore"], ["penguin", "shore"], ["walrus", "shore"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"], ["fennec fox", "desert"], ["armadillo", "desert"], ["alpine ibex", "alps"], ["snow leopard", "alps"], ["scarlet macaw", "sky"], ["phoenix", "sky"]]
+export const catalogue = [["cat", "city"], ["dog", "city"], ["rabbit", "city"], ["guinea pig", "city"], ["fox", "alps"], ["panda", "alps"], ["tiger", "alps"], ["leopard", "alps"], ["camel", "desert"], ["kangaroo", "desert"], ["blue whale", "water"], ["orca", "water"], ["octopus", "water"], ["clownfish", "water"], ["sea turtle", "shore"], ["otter", "shore"], ["penguin", "shore"], ["walrus", "shore"], ["butterfly", "sky"], ["bee", "sky"], ["dragon", "sky"], ["fennec fox", "desert"], ["armadillo", "desert"], ["alpine ibex", "alps"], ["snow leopard", "alps"], ["pigeon", "sky"], ["phoenix", "sky"]]
 const names = new Map(catalogue.map(row => [row[0], row]))
 const aliases = new Map([['kitty','cat'],['puppy','dog'],['bunny','rabbit'],['sea otter','otter'],['killer whale','orca'],['bald eagle','eagle'],['western dragon','dragon']])
 export function resolveAnimal(text) {
@@ -759,7 +759,7 @@ export function paintResidents(B, residents, camera, cx, cy, radius, now, reduce
 
     const extendedNames = [
       'fennec fox', 'armadillo', 'alpine ibex',
-      'snow leopard', 'scarlet macaw', 'phoenix'
+      'snow leopard', 'pigeon', 'phoenix'
     ]
 
     const extendedFrame = reduced

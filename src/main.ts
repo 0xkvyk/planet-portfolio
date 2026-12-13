@@ -1,3 +1,6 @@
+import { meteorState, celestialPixel } from './planet-art/celestial-effects.js'
+import { createAlpineSky } from './planet-art/alpine-sky.js'
+import { articles } from './content/articles'
 import { projects } from './content/projects'
 import { certifications } from './content/certifications'
 import { about } from './content/about'
@@ -35,6 +38,13 @@ function loadResidents(): Resident[] {
   try {
     const data: unknown = JSON.parse(readLocal(residentsKey) ?? '[]')
     if (!Array.isArray(data)) return []
+
+    for (const resident of data) {
+      if (resident && resident.name === 'scarlet macaw') {
+        resident.name = 'pigeon'
+      }
+    }
+
 
     return data.filter((r): r is Resident =>
       r &&
@@ -121,6 +131,17 @@ function nearBoatLadder() {
 let fossilState = 'outside'
 let fossilProgress = 0
 let fossilExcavation = 0
+let chamberOpening = 0
+let chamberRope = 0
+let chamberDescent = 0
+
+let restorationProgress = 0
+
+let restoredSand: {
+  angle: number
+  born: number
+} | null = null
+
 
 // Position the character above the buried skull.
 const fossilTarget = 326 + Math.atan2(24, 230) * 180 / Math.PI
@@ -138,6 +159,85 @@ function nearFossil() {
 }
 
 let lastDraw = 0
+
+
+// Pan the camera into the planet during underground exploration.
+// The world geometry and character dimensions remain unchanged.
+function undergroundCameraOffset() {
+  if ([
+    'descendingCavern',
+    'cavernFloor',
+    'ascendingCavern',
+    'exploringCavern',
+    'examiningAmber',
+    'recordingDiscovery',
+    'readingJournal',
+    'returningToRope'
+  ].includes(fossilState)) {
+
+    const depth = Math.max(
+      0,
+      Math.min(1, chamberDescent)
+    )
+
+    const eased = depth * depth * (3 - 2 * depth)
+
+    return Math.round(eased * 105)
+  }
+
+  return 0
+}
+
+
+const ALPINE_SKY_PADDING = 160
+
+let alpineSkyCache: Uint8Array | null = null
+
+function alpineCameraOffset() {
+  if (mountainState === 'outside') return 0
+
+  const depth = Math.max(
+    0,
+    Math.min(1, mountainProgress)
+  )
+
+  const eased = depth * depth * (3 - 2 * depth)
+
+  return Math.round(eased * 105)
+}
+
+function readAlpineSky(
+  x: number,
+  y: number
+): [number, number, number] {
+  const sky = alpineSkyCache ?? (
+    alpineSkyCache = createAlpineSky(
+      W,
+      H,
+      ALPINE_SKY_PADDING
+    )
+  )
+
+  const row = y + ALPINE_SKY_PADDING
+
+  if (
+    x < 0 ||
+    x >= W ||
+    row < 0 ||
+    row >= H + ALPINE_SKY_PADDING
+  ) {
+    return [6, 9, 17]
+  }
+
+  const index = (row * W + x) * 3
+
+  return [
+    sky[index] ?? 6,
+    sky[index + 1] ?? 9,
+    sky[index + 2] ?? 17
+  ]
+}
+
 
 function draw() {
   fossilPrompt.hidden =
@@ -201,6 +301,12 @@ function draw() {
     fossilState,
     fossilProgress,
     fossilExcavation,
+    chamberOpening,
+    chamberRope,
+    chamberDescent,
+    restorationProgress,
+    restoredSand,
+
     boatJumping,
     boatJumpProgress,
     boatCabinState,
@@ -223,8 +329,77 @@ function draw() {
         ? Math.floor(characterDistance / 6)
         : Math.floor(performance.now() / 180)
   }).d
-  for (let i = 0; i < pixels.length; i++) {
-    const colour = PAL[pixels[i]!] ?? PAL[0]!
+  const mountainPan = alpineCameraOffset()
+
+  const meteor =
+    mountainPan > 30 && !reduced
+      ? meteorState(performance.now(), W, H)
+      : null
+
+  const cameraOffsetY =
+    undergroundCameraOffset() - mountainPan
+
+  document.body.classList.toggle(
+    'exploring-alpine',
+    mountainState !== 'outside'
+  )
+
+  canvas.classList.toggle(
+    'underground-view',
+    cameraOffsetY > 0
+  )
+
+  document.body.classList.toggle(
+    'exploring-underground',
+    undergroundCameraOffset() > 0
+  )
+
+  for (let i = 0; i < W * H; i++) {
+    const sourceY =
+      Math.floor(i / W) + cameraOffsetY
+
+    const sourceX = i % W
+
+    const sourceIndex =
+      sourceY * W + sourceX
+
+    let colour
+
+    if (sourceY < 0) {
+      colour = celestialPixel(
+        sourceX,
+        sourceY,
+        readAlpineSky(sourceX, sourceY),
+        meteor
+      )
+    } else if (sourceIndex < pixels.length) {
+      colour = PAL[pixels[sourceIndex]!] ?? PAL[0]!
+
+      // Blend the original upper sky into the expanded
+      // galactic background without recolouring the mountain.
+      if (mountainPan > 0 && sourceY < 30 &&
+          pixels[sourceIndex] === 0) {
+
+        const galaxy = readAlpineSky(sourceX, sourceY)
+
+        const blend =
+          Math.min(1, mountainPan / 105) *
+          (1 - sourceY / 30)
+
+        colour = [
+          Math.round(colour[0]! * (1 - blend)
+            + galaxy[0]! * blend),
+
+          Math.round(colour[1]! * (1 - blend)
+            + galaxy[1]! * blend),
+
+          Math.round(colour[2]! * (1 - blend)
+            + galaxy[2]! * blend)
+        ]
+      }
+    } else {
+      colour = PAL[0]!
+    }
     const offset = i * 4
     image.data[offset] = colour[0]!
     image.data[offset + 1] = colour[1]!
@@ -1047,7 +1222,150 @@ async function excavateFossil() {
     fossilExcavation = 1
 
     // Reveal the prehistoric memory after excavation.
-    // Underground discovery will begin here.
+    // Discover the underground chamber.
+    fossilState = 'discovering'
+    fossilProgress = 0
+
+    await animateHouse(900, p => {
+      chamberOpening = p
+      fossilProgress = p
+    })
+
+    // Prepare the rope.
+    fossilState = 'anchoring'
+
+    await animateHouse(600, p => {
+      fossilProgress = p
+    })
+
+    // Lower the rope into the chamber.
+    await animateHouse(1000, p => {
+      chamberRope = p
+    })
+
+    fossilState = 'chamberReady'
+    draw()
+
+    // Hold the discovery briefly before restoring the surface.
+    // The actual rope descent is connected in the next step.
+    // Descend using the deployed rope.
+    fossilState = 'descendingCavern'
+    chamberDescent = 0
+
+    await animateHouse(3800, p => {
+      chamberDescent = p
+    })
+
+    chamberDescent = 1
+    fossilState = 'cavernFloor'
+    draw()
+
+    // Temporary observation checkpoint.
+    await animateHouse(400, () => {})
+
+    // Walk from the rope towards the amber.
+    fossilState = 'exploringCavern'
+    fossilProgress = 0
+
+    await animateHouse(1600, p => {
+      fossilProgress = p
+    })
+
+    // Examine the preserved prehistoric insect.
+    fossilState = 'examiningAmber'
+    fossilProgress = 0
+
+    await animateHouse(2200, p => {
+      fossilProgress = p
+    })
+
+    // Record the discovery in a field notebook.
+    fossilState = 'recordingDiscovery'
+    fossilProgress = 0
+
+    await animateHouse(800, p => {
+      fossilProgress = p
+    })
+
+    // Remain underground until the visitor exits the journal.
+    fossilState = 'readingJournal'
+    fossilProgress = 1
+    draw()
+
+    await openArticlesJournal()
+
+    // Walk back to the rope before ascending.
+    fossilState = 'returningToRope'
+    fossilProgress = 0
+
+    await animateHouse(1600, p => {
+      fossilProgress = p
+    })
+
+    // Return along the same rope.
+    fossilState = 'ascendingCavern'
+
+    await animateHouse(3500, p => {
+      chamberDescent = 1 - p
+    })
+
+    chamberDescent = 0
+    fossilState = 'anchoring'
+
+    // Return to the surface before filling the shaft.
+    fossilState = 'surfaceArrival'
+
+    await animateHouse(400, p => {
+      fossilProgress = p
+    })
+
+    // Retrieve the rope while the entrance stays open.
+    fossilState = 'retrievingRope'
+
+    await animateHouse(700, p => {
+      chamberRope = 1 - p
+      fossilProgress = p
+    })
+
+    chamberRope = 0
+
+    // Four shovel strokes refill the upper shaft.
+    fossilState = 'backfilling'
+    restorationProgress = 0
+
+    await animateHouse(2000, p => {
+      restorationProgress = p
+      fossilProgress = p
+    })
+
+    // Remaining loose sediment settles naturally.
+    fossilState = 'settling'
+
+    await animateHouse(800, p => {
+      restorationProgress = p
+      fossilProgress = p
+    })
+
+    chamberOpening = 0
+    fossilExcavation = 0
+
+    // Smooth the restored surface.
+    fossilState = 'levellingSand'
+
+    await animateHouse(600, p => {
+      restorationProgress = p
+      fossilProgress = p
+    })
+
+    restoredSand = {
+      angle: angle,
+      born: Date.now()
+    }
+
+    restorationProgress = 0
+
+    chamberOpening = 0
+    chamberRope = 0
 
   } finally {
     fossilState = 'outside'
@@ -1087,3 +1405,138 @@ window.addEventListener('keydown', event => {
 })
 
 draw()
+
+
+const articlesDialog =
+  document.querySelector<HTMLDialogElement>(
+    '#articles-dialog'
+  )!
+
+const articlesContent =
+  document.querySelector<HTMLDivElement>(
+    '#articles-content'
+  )!
+
+let resolveJournalExit: (() => void) | null = null
+
+if (articles.length === 0) {
+  const empty = document.createElement('p')
+
+  empty.textContent =
+    'My research journal is being prepared. Check back for new discoveries.'
+
+  articlesContent.append(empty)
+}
+
+for (const article of articles) {
+  const card = document.createElement('article')
+  card.className = 'article-card'
+
+  const category = document.createElement('span')
+  category.className = 'article-category'
+  category.textContent = article.category
+
+  const title = document.createElement('h3')
+  title.textContent = article.title
+
+  const meta = document.createElement('p')
+  meta.className = 'article-meta'
+  meta.textContent = [
+    article.date,
+    article.readingTime
+  ].filter(Boolean).join(' · ')
+
+  const summary = document.createElement('p')
+  summary.textContent = article.summary
+
+  card.append(category, title, meta, summary)
+
+  if (article.image) {
+    const image = document.createElement('img')
+    image.src = article.image
+    image.alt = article.title
+    image.loading = 'lazy'
+    card.append(image)
+  }
+
+  if (article.content) {
+    const details = document.createElement('details')
+    const heading = document.createElement('summary')
+
+    heading.textContent = 'Read article'
+    details.append(heading)
+
+    for (const paragraph of article.content) {
+      const text = document.createElement('p')
+      text.textContent = paragraph
+      details.append(text)
+    }
+
+    card.append(details)
+  }
+
+  if (article.url) {
+    try {
+      const url = new URL(article.url)
+
+      if (url.protocol === 'https:') {
+        const link = document.createElement('a')
+        link.href = url.href
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+        link.textContent = 'Read more'
+        card.append(link)
+      }
+    } catch {
+      // Ignore invalid article links.
+    }
+  }
+
+  articlesContent.append(card)
+}
+
+function openArticlesJournal(): Promise<void> {
+  return new Promise(resolve => {
+    resolveJournalExit = resolve
+    articlesDialog.showModal()
+  })
+}
+
+function closeArticlesJournal() {
+  if (!resolveJournalExit) return
+
+  articlesDialog.close()
+
+  const resume = resolveJournalExit
+  resolveJournalExit = null
+
+  resume()
+}
+
+document.querySelector('#leave-chamber')!
+  .addEventListener('click', closeArticlesJournal)
+
+articlesDialog.addEventListener('cancel', event => {
+  event.preventDefault()
+  closeArticlesJournal()
+})
+
+articlesDialog.addEventListener('keydown', event => {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.ctrlKey ||
+    event.altKey ||
+    event.metaKey
+  ) return
+
+  if (
+    event.code === 'KeyW' ||
+    event.code === 'ArrowUp'
+  ) {
+    event.preventDefault()
+    event.stopPropagation()
+
+    closeArticlesJournal()
+  }
+})

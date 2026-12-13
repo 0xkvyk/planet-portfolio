@@ -19,7 +19,7 @@ test('the six new animals belong to the correct habitats', () => {
     ['armadillo', 'desert'],
     ['alpine ibex', 'alps'],
     ['snow leopard', 'alps'],
-    ['scarlet macaw', 'sky'],
+    ['pigeon', 'sky'],
     ['phoenix', 'sky'],
   ])
 

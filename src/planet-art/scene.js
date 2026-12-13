@@ -1,3 +1,16 @@
+import { paintSummitSnow, paintAlpineClouds } from './alpine-atmosphere.js'
+import { iconicMountain, groundedMountain } from './iconic-mountains.js'
+import { paintModernStreet } from './modern-street.js'
+import { gardenObject } from './modern-garden.js'
+import { modernHouse } from './modern-house.js'
+import { modernBuilding } from './modern-city.js'
+import { depthBuilding, distantSkyline, middleSkyline } from './new-york-depth.js'
+import { newYorkBuilding } from './new-york.js'
+import { backfillAmount, paintBackfillSand, paintSettlingSediment, paintWeatheredSand } from './excavation-restoration.js'
+import { paintAmberDiscovery } from './amber-examination.js'
+import { paintCavernDescent } from './cavern-character.js'
+import { amberChamber, CHAMBER } from './amber-chamber.js'
+import { paintChamberEntrance } from './chamber-entrance.js'
 import { paintExcavationPit } from './excavation-terrain.js'
 import { paintExcavationCharacter, paintExcavationSand } from './excavation-character.js'
 import { dinosaurFossil } from './dinosaur-fossil.js'
@@ -28,7 +41,7 @@ const UP = [15, 15, 15, 15, 15, 16, 17, 18, 20, 21, 11, 12, 9, 14, 18, 16, 17, 1
 const wetAt = (a) => Math.min(sm((norm(a) - Math.PI) / 0.12), sm((Math.PI * 1.5 - norm(a)) / 0.12))
 function sky(B) {
   const ramp = [N.space, N.space, N.sky, N.shadow, N.dusk, N.band]
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) {
     const t = Math.pow(clamp(y / (CY - R + 36), 0, 1), 1.7), pos = t * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(pos)), f = pos - i
     B.set(x, y, bay(x, y) < f ? ramp[i + 1] : ramp[i])
   }
@@ -36,7 +49,7 @@ function sky(B) {
   for (let i = 0; i < 90; i++) { const x = Math.floor(r() * W), y = Math.floor(r() * (H * 0.62)), c = r() > 0.8 ? N.star : r() > 0.5 ? N.cloud : N.rockL; if (B.get(x, y) <= N.dusk) B.set(x, y, c); if (r() > 0.93) { B.set(x + 1, y, c); B.set(x, y + 1, c) } }
 }
 function planet(B, p, opt) {
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) {
     const dx = x + 0.5 - CX, dy = y + 0.5 - CY, d = Math.hypot(dx, dy), ang = norm(Math.atan2(dx, -dy) + p), zone = Math.floor(ang / (Math.PI / 2)) % 4
     const off = WATER * wetAt(ang), e = R - d - off
     if (e < -6) continue
@@ -104,8 +117,19 @@ function glow(B, srcs) {
   }
 }
 function frame(p, opt) {
+ const cityFrame = opt?.reduced
+   ? 0
+   : Math.floor((opt?.now || 0) / 300)
+
   opt = opt || {}; opt0 = { p }
-  const B = new Buf(W, H); sky(B); planet(B, p, opt)
+  const renderHeight = H + 120
+ const B = new Buf(W, renderHeight)
+ sky(B)
+ planet(B, p, opt)
+
+ // Modern urban surface beneath the City landmarks.
+ paintModernStreet(B, p, CX, CY, R)
+
 
  // Excavate before rendering the fossil and scenery.
  if (opt.fossilActive &&
@@ -123,31 +147,99 @@ function frame(p, opt) {
   const lights = []
   const P = (o, d, op) => place(B, o, d, op)
   // alps (zone 1: 90..180)
-  P(O.peak(46, 3), 100); P(O.pine(26), 111); P(O.pine(20), 116); P(drawAlpineMountain(
-    O.peak(62, 8),
+  P(
+    groundedMountain(iconicMountain('matterhorn'), R),
+    100,
+    { ay: 71 }
+  ); const everestPlacement = P(groundedMountain(drawAlpineMountain(
+    iconicMountain('everest'),
     opt.mountainActive ? {
       progress: opt.mountainProgress || 0,
       descending: opt.mountainDescending === true,
       atSummit: opt.mountainAtSummit === true,
       reduced: opt.reduced === true
     } : null
-  ), 128); P(O.pine(30), 143);  P(O.peak(40, 5), 160); P(O.pine(22), 170)
-  // city (zone 0: 0..90)
-  P(O.building(22, 54, 3), 4); P(O.building(28, 40, 6), 12)
-  const hs = P(drawHouseDoor(
-    O.house(),
+  ), R), 128, { ay: 107 })
+
+ // Wind-driven snow follows Everest's real summit.
+ if (everestPlacement && !opt.reduced) {
+   const { x, y, sa } = everestPlacement
+
+   // Summit coordinates relative to the original anchor:
+   // X = 63 - 58, Y = 13 - 107.
+   const dx = 5
+   const dy = -94
+
+   const summitX = Math.round(
+     x + dx * Math.cos(sa) - dy * Math.sin(sa)
+   )
+
+   const summitY = Math.round(
+     y + dx * Math.sin(sa) + dy * Math.cos(sa)
+   )
+
+   paintSummitSnow(
+     B,
+     summitX,
+     summitY,
+     opt.now || 0,
+     opt.mountainActive ? 1 : 0.5
+   )
+
+   if (opt.mountainActive) {
+     paintAlpineClouds(
+       B,
+       x,
+       y,
+       opt.now || 0,
+       opt.mountainProgress || 0
+     )
+   }
+ }
+; P(
+    groundedMountain(iconicMountain('kilimanjaro'), R),
+    168,
+    { ay: 57 }
+  ); // Modern City: deliberate spacing and clean architecture.
+ // Restrained residential landscaping.
+ const gardenFrame = opt.reduced
+   ? 0
+   : Math.floor((opt.now || 0) / 140)
+
+ // Small landscaped transition from the Desert.
+ P(gardenObject('planter'), 8)
+
+ // Open garden between the residence and downtown.
+ P(gardenObject('tree', gardenFrame), 35)
+ P(gardenObject('bench'), 38)
+ P(gardenObject('fountain', gardenFrame), 43)
+
+ // Low pathway lighting.
+ P(gardenObject('light'), 31)
+ P(gardenObject('light'), 47)
+
+ P(modernBuilding('residence'), 51)
+
+ // Preserve the interactive About Me residence.
+ const hs = P(drawHouseDoor(
+    modernHouse(),
     opt.houseDoor || 0,
     opt.houseTransition ? {
       progress: opt.houseEntryProgress || 0,
       exiting: opt.houseExiting === true
     } : null
   ), 24)
-  if (hs) lights.push({ x: hs.x - 12, y: hs.y - 22, r: 30, k: 0.9 })
-  P(O.crates(), 36)
-  const ff = P(O.fire(), 43)
-  if (ff) lights.push({ x: ff.x, y: ff.y - 8, r: 78, k: 1.05 })
-  P(O.tent(), 50); P(O.sign(), 58); P(O.building(26, 62, 9), 67); P(O.building(20, 36, 12), 75); P(O.building(30, 48, 15), 83)
-  // desert (zone 3: 270..360)
+
+ // Open space reserved for the landscaped urban park.
+
+ // Contemporary downtown.
+ P(modernBuilding('signature'), 63)
+ P(modernBuilding('commercial'), 74)
+
+ // Low-rise transition towards the Alps.
+ P(modernBuilding('lowRise'), 84)
+
+ // desert (zone 3: 270..360)
   P(O.cactus(26), 279); P(O.acacia(40, 4), 291);    P(
     dinosaurFossil(
             opt.fossilExcavation || 0,
@@ -277,10 +369,19 @@ function frame(p, opt) {
     )
   }
 
-  if (opt.fossilActive) {
+  if (opt.fossilActive &&
+    !['descendingCavern', 'cavernFloor',
+      'ascendingCavern', 'exploringCavern',
+      'examiningAmber', 'recordingDiscovery', 'readingJournal',
+      'returningToRope']
+      .includes(opt.fossilState || '')) {
     const progress = opt.fossilProgress || 0
 
-    const tool = opt.fossilState === 'digging'
+    const tool = (
+      opt.fossilState === 'digging' ||
+      opt.fossilState === 'backfilling' ||
+      opt.fossilState === 'levellingSand'
+    )
       ? 'shovel'
       : 'brush'
 
@@ -303,6 +404,143 @@ function frame(p, opt) {
   }
 
   
+
+  if (opt.chamberOpening > 0) {
+    const restoring =
+      opt.fossilState === 'backfilling' ||
+      opt.fossilState === 'settling'
+
+    const fill = opt.fossilState === 'backfilling'
+      ? backfillAmount(opt.restorationProgress || 0) * 0.8
+      : opt.fossilState === 'settling'
+        ? 0.8 + (opt.restorationProgress || 0) * 0.2
+        : 0
+
+    const opening = (opt.chamberOpening || 0) *
+      (1 - fill)
+
+    const entranceX = CX + 25
+    const entranceY = Math.round(
+      CY - Math.sqrt(
+        R * R - 25 * 25
+      )
+    )
+
+    const cave = amberChamber(
+      opt.reduced
+        ? 0
+        : Math.floor((opt.now || 0) / 180),
+      opening
+    )
+
+    if (restoring) {
+      const limit = Math.round(cave.h * fill)
+
+      // Transparent pixels reveal the original
+      // terrain beneath the chamber overlay.
+      for (let y = 0; y < limit; y++) {
+        for (let x = 0; x < cave.w; x++) {
+          cave.d[y * cave.w + x] = E.T
+        }
+      }
+    }
+
+    blit(
+      B,
+      cave,
+      entranceX,
+      entranceY + 3,
+      0,
+      {
+        ax: CHAMBER.entranceX,
+        ay: CHAMBER.entranceY
+      }
+    )
+
+    paintChamberEntrance(
+      B,
+      entranceX,
+      entranceY,
+      opening,
+      opt.chamberRope || 0,
+      opt.reduced
+        ? 0
+        : Math.floor((opt.now || 0) / 100)
+    )
+  
+    if ([
+      'descendingCavern',
+      'cavernFloor',
+      'ascendingCavern'
+    ].includes(opt.fossilState || '')) {
+      paintCavernDescent(
+        B,
+        entranceX,
+        entranceY,
+        opt.chamberDescent || 0,
+        opt.fossilState === 'cavernFloor',
+        opt.reduced === true,
+        CHAMBER.floorY + 3
+      )
+    }
+
+    if ([
+      'exploringCavern',
+      'examiningAmber',
+      'recordingDiscovery', 'readingJournal',
+      'returningToRope'
+    ].includes(opt.fossilState || '')) {
+      paintAmberDiscovery(
+        B,
+        entranceX,
+        entranceY,
+        opt.fossilState,
+        opt.fossilProgress || 0,
+        opt.reduced === true
+      )
+    }
+
+}
+
+  if (!opt.reduced) {
+    const progress = opt.restorationProgress || 0
+
+    if (opt.fossilState === 'backfilling') {
+      paintBackfillSand(
+        B, CX + 25, wy, progress
+      )
+    }
+
+    if (opt.fossilState === 'settling') {
+      paintSettlingSediment(
+        B, CX + 25, wy, progress
+      )
+    }
+
+    if (opt.restoredSand) {
+      const age = (opt.now || Date.now()) -
+        opt.restoredSand.born
+
+      const offset = deg(
+        opt.restoredSand.angle
+      ) - p
+
+      if (age >= 0 &&
+          age < 5000 &&
+          Math.abs(offset) < 0.25) {
+
+        const sx = Math.round(
+          CX + R * Math.sin(offset) + 25
+        )
+
+        const sy = Math.round(
+          CY - R * Math.cos(offset)
+        )
+
+        paintWeatheredSand(B, sx, sy, age)
+      }
+    }
+  }
 
   return B
 }

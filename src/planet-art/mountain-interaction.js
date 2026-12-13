@@ -12,13 +12,13 @@ const smooth = value => value * value * (3 - 2 * value)
 // Hidden movement coordinates.
 // Nothing resembling stairs is drawn.
 export const mountainTrail = [
-  [39, 83],
-  [35, 77],
-  [41, 70],
-  [34, 63],
-  [40, 56],
-  [35, 49],
-  [39, 45]
+  [58, 107],
+  [54, 95],
+  [57, 82],
+  [55, 69],
+  [59, 55],
+  [60, 43],
+  [63, 36]
 ]
 
 function mountainPosition(progress, descending = false) {
@@ -149,7 +149,7 @@ export function drawAlpineMountain(
     // Return to the ordinary character appearance at the summit.
     const person = characterSprite(false, false, 0)
 
-    copySprite(mountain, person, 39, 39)
+    copySprite(mountain, person, 63, 29)
 
     return mountain
   }

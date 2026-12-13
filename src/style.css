@@ -356,3 +356,93 @@ button:hover { border-color: #f6c36a; }
   bottom: auto;
   top: 22%;
 }
+
+/* Underground cinematic camera */
+
+body.exploring-underground #open-animal,
+body.exploring-underground #left,
+body.exploring-underground #right,
+body.exploring-underground button[data-angle] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.exploring-underground #fossil-prompt {
+  display: none;
+}
+
+
+/* Underground research journal */
+
+#articles-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: 85dvh;
+  padding: 0;
+  overflow: auto;
+  color: #e8dfd1;
+  background: #10151c;
+  border: 2px solid #c98a5e;
+  box-shadow: 6px 6px #04060b;
+}
+
+#articles-dialog::backdrop {
+  background: rgba(4, 6, 11, 0.42);
+}
+
+.amber-kicker {
+  color: #e5ae62;
+  font: 12px monospace;
+  letter-spacing: 3px;
+}
+
+.amber-intro {
+  color: #bac1cb;
+  line-height: 1.8;
+}
+
+.article-card {
+  padding: 20px;
+  margin: 18px 0;
+  background: #1c242e;
+  border: 1px solid #594a3b;
+  border-left: 3px solid #e5ae62;
+}
+
+.article-card h3 {
+  color: #fff0c2;
+  margin: 10px 0;
+}
+
+.article-category {
+  color: #e5ae62;
+  font: 12px monospace;
+  text-transform: uppercase;
+}
+
+.article-meta {
+  color: #adb7c5;
+  font-size: 12px;
+}
+
+.article-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 16px 0;
+  border: 1px solid #594a3b;
+}
+
+.article-card p {
+  line-height: 1.8;
+}
+
+.article-card a {
+  color: #f6c36a;
+}
+
+#leave-chamber {
+  margin-top: 24px;
+  border-color: #c98a5e;
+  color: #fff0c2;
+  font-family: monospace;
+}

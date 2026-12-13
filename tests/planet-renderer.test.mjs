@@ -15,7 +15,7 @@ test('all four biomes render distinct frames using the planet palette', () => {
   for (const [name, angle] of views) {
     const pixels = frame(deg(angle), { t: 0 }).d
 
-    assert.equal(pixels.length, W * H, `${name}: incorrect frame size`)
+    assert.equal(pixels.length, W * (H + 120), `${name}: incorrect frame size`)
     assert.ok(pixels.every(pixel => pixel < PAL.length),
       `${name}: found a pixel outside the palette`)
     assert.ok(new Set(pixels).size > 1, `${name}: frame is a single colour`)
