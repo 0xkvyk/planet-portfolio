@@ -20,6 +20,11 @@ jobs:
     name: Test and build
     runs-on: ubuntu-latest
 
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,6 +40,17 @@ jobs:
 
       - name: Run automated tests
         run: node --test tests/*.test.mjs
+
+      - name: Validate production configuration
+        shell: bash
+        run: |
+          for name in VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY VITE_TURNSTILE_SITE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required configuration: $name"
+              exit 1
+            fi
+            echo "$name is configured"
+          done
 
       - name: Build production website
         run: npm run build
