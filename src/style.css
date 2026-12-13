@@ -1584,3 +1584,88 @@ body.exploring-underground #destination-cards button[data-angle] {
 #wildlife-dialog #retry-contribution:hover:not(:disabled) {
   background: rgba(223, 180, 119, .08);
 }
+
+/* Shared planet ecosystem statistics */
+
+#planet-statistics {
+  margin: 20px 0;
+  padding: 20px;
+  background: #111a28;
+  border: 1px solid #354254;
+  border-radius: 10px;
+}
+
+.statistics-eyebrow {
+  color: #dfb477;
+  font-size: 10px;
+  letter-spacing: 3px;
+}
+
+#planet-statistics-heading {
+  margin: 12px 0;
+  font-size: 22px;
+  font-weight: 500;
+  color: #e5eaf2;
+}
+
+.statistics-description {
+  color: #b0bdce;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.planet-statistics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.planet-statistic {
+  padding: 16px;
+  background: #192331;
+  border: 1px solid #354254;
+  border-radius: 8px;
+}
+
+.planet-statistic strong {
+  display: block;
+  color: #efc686;
+  font-size: 25px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.planet-statistic span {
+  display: block;
+  margin-top: 6px;
+  color: #adb9ca;
+  font-size: 11px;
+}
+
+.planet-latest-arrival {
+  padding: 14px;
+  background: #192331;
+  border-left: 2px solid #dfb477;
+  border-radius: 4px;
+}
+
+.planet-latest-arrival span {
+  display: block;
+  color: #adb9ca;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.planet-latest-arrival strong {
+  color: #efc686;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+#stat-connection {
+  color: #9ba9bc;
+  font-size: 11px;
+  margin-bottom: 0;
+}

@@ -1,3 +1,4 @@
+import type { PlanetStatistics } from './services/planet-residents'
 
 import { createTurnstileChallenge } from './services/turnstile'
 import {
@@ -2367,6 +2368,64 @@ window.addEventListener('keydown', event => {
 // The shared database is the authoritative population source.
 let sharedPopulationReady = false
 
+
+// Display authoritative statistics from the shared database.
+
+function setStatistic(id: string, value: string) {
+  const element = document.getElementById(id)
+
+  if (element && element.textContent !== value) {
+    element.textContent = value
+  }
+}
+
+function updatePlanetStatistics(
+  statistics: PlanetStatistics
+) {
+  const format = new Intl.NumberFormat()
+
+  setStatistic(
+    'stat-population',
+    format.format(statistics.population) +
+    ' / ' +
+    format.format(statistics.maximum_population)
+  )
+
+  setStatistic(
+    'stat-contributions',
+    format.format(statistics.total_contributions)
+  )
+
+  setStatistic(
+    'stat-species',
+    format.format(statistics.unique_species)
+  )
+
+  setStatistic(
+    'stat-catalogue',
+    format.format(catalogue.length)
+  )
+
+  setStatistic(
+    'stat-arrival',
+    statistics.latest_arrival
+      ? wildlifeTitle(statistics.latest_arrival)
+      : 'Awaiting our first arrival'
+  )
+
+  setStatistic(
+    'stat-connection',
+    'Shared population synchronized'
+  )
+}
+
+function markPlanetStatisticsOffline() {
+  setStatistic(
+    'stat-connection',
+    'Live updates unavailable. Reconnecting...'
+  )
+}
+
 function initializeSharedPopulation() {
   status.textContent = 'Connecting to the shared planet...'
 
@@ -2385,6 +2444,8 @@ function initializeSharedPopulation() {
 
         sharedPopulationReady = true
 
+        updatePlanetStatistics(snapshot.statistics)
+
         refreshWildlifePopulation()
 
         // Avoid rebuilding animated cards when nothing has changed.
@@ -2400,6 +2461,7 @@ function initializeSharedPopulation() {
 
       error => {
         console.error('Shared population connection:', error)
+        markPlanetStatisticsOffline()
 
         status.textContent = sharedPopulationReady
           ? 'Shared population temporarily offline.'
@@ -2408,6 +2470,7 @@ function initializeSharedPopulation() {
     )
   } catch (error) {
     console.error('Shared population initialization:', error)
+    markPlanetStatisticsOffline()
 
     status.textContent =
       'Shared population configuration unavailable.'
