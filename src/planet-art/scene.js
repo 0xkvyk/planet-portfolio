@@ -1,3 +1,14 @@
+import { paintCelestialEvents } from './celestial-events.js'
+import {
+  paintAurora,
+  moonlightReflection
+} from './celestial-lighting.js'
+
+import { paintCelestialObjects } from './celestial-objects.js'
+import { paintMilkyWay } from './celestial-galaxy.js'
+import { paintCelestialStars } from './celestial-stars.js'
+import { celestialAtmosphere } from './celestial-atmosphere.js'
+
 import { paintBubbleTrail } from './cannonball-bubbles.js'
 import {
   paintArticulatedCannonball
@@ -55,15 +66,95 @@ const ZONES = [
 ]
 const UP = [15, 15, 15, 15, 15, 16, 17, 18, 20, 21, 11, 12, 9, 14, 18, 16, 17, 18, 19, 20, 21, 22, 22, 21]
 const wetAt = (a) => Math.min(sm((norm(a) - Math.PI) / 0.12), sm((Math.PI * 1.5 - norm(a)) / 0.12))
-function sky(B) {
-  const ramp = [N.space, N.space, N.sky, N.shadow, N.dusk, N.band]
-  for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) {
-    const t = Math.pow(clamp(y / (CY - R + 36), 0, 1), 1.7), pos = t * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(pos)), f = pos - i
-    B.set(x, y, bay(x, y) < f ? ramp[i + 1] : ramp[i])
+
+// One continuous celestial background shared by all biomes.
+function sky(B, p = 0, opt = {}) {
+  const angle = norm(p) * 180 / Math.PI
+  const atmosphere = celestialAtmosphere(angle)
+
+  const ramp = [
+    N.space,
+    N.space,
+    N.sky,
+    N.shadow,
+    N.dusk,
+    N.band
+  ]
+
+  const horizon = Math.max(1, CY - R + 36)
+
+  for (let y = 0; y < B.h; y++) {
+    const vertical = clamp(y / horizon, 0, 1)
+
+    const illumination =
+      Math.pow(vertical, 1.7) *
+      (0.8 + atmosphere.glow * 0.2)
+
+    const position =
+      illumination * (ramp.length - 1)
+
+    const index = Math.min(
+      ramp.length - 2,
+      Math.floor(position)
+    )
+
+    const fraction = position - index
+
+    for (let x = 0; x < B.w; x++) {
+      B.set(
+        x,
+        y,
+        bay(x, y) < fraction
+          ? ramp[index + 1]
+          : ramp[index]
+      )
+    }
   }
-  const r = rng(11)
-  for (let i = 0; i < 90; i++) { const x = Math.floor(r() * W), y = Math.floor(r() * (H * 0.62)), c = r() > 0.8 ? N.star : r() > 0.5 ? N.cloud : N.rockL; if (B.get(x, y) <= N.dusk) B.set(x, y, c); if (r() > 0.93) { B.set(x + 1, y, c); B.set(x, y + 1, c) } }
+
+  // Galactic structures are persistent and panoramic.
+  paintMilkyWay(B, angle, {
+    intensity: 0.72,
+    skyHeight: B.h * 0.62
+  })
+
+  // Independent stellar layers sit above the galactic clouds.
+  paintAurora(
+    B,
+    angle,
+    opt.now ?? Date.now(),
+    {
+      reduced: opt.reduced === true,
+      skyHeight: B.h * 0.62
+    }
+  )
+
+  paintCelestialStars(
+    B,
+    angle,
+    opt.now ?? Date.now(),
+    {
+      reduced: opt.reduced === true,
+      skyHeight: B.h * 0.62
+    }
+  )
+
+  // Persistent celestial objects sit above the star field.
+  paintCelestialObjects(B, angle, {
+    skyHeight: B.h * 0.62
+  })
+
+  // Celestial events share a continuous world timeline.
+  paintCelestialEvents(
+    B,
+    angle,
+    opt.now ?? Date.now(),
+    {
+      reduced: opt.reduced === true,
+      skyHeight: B.h * 0.62
+    }
+  )
 }
+
 function planet(B, p, opt) {
   for (let y = 0; y < B.h; y++) for (let x = 0; x < W; x++) {
     const dx = x + 0.5 - CX, dy = y + 0.5 - CY, d = Math.hypot(dx, dy), ang = norm(Math.atan2(dx, -dy) + p), zone = Math.floor(ang / (Math.PI / 2)) % 4
@@ -126,7 +217,43 @@ function planet(B, p, opt) {
       else c = N.shadow
       if (z2 === 0 && el > 3 && el < 30 && (x % 9 === 0 || y % 7 === 0) && n > 0.4) c = Z.body[2]
     }
-    if (e > 48) {
+
+    // Apply moonlight only to the shallow ocean surface.
+    if (
+      z2 === 2 &&
+      wetAt(ang) > 0.5 &&
+      e >= 0 &&
+      e < 18
+    ) {
+      const observerAngle =
+        norm(p) * 180 / Math.PI
+
+      const moonRelative =
+        (15 - observerAngle) * Math.PI / 180
+
+      const reflectionCentre =
+        CX + Math.sin(moonRelative) * W * 0.85
+
+      const reflection = moonlightReflection(
+        observerAngle,
+        x - reflectionCentre,
+        e,
+        opt.now ?? Date.now(),
+        opt.reduced === true
+      )
+
+      const shoreline = sm(
+        (wetAt(ang) - 0.5) * 2
+      )
+
+      if (bay(x, y) < reflection * shoreline * 0.75) {
+        c = reflection > 0.65
+          ? N.cloud
+          : N.oL
+      }
+    }
+
+if (e > 48) {
       // Anchor the texture to the world so it turns with the terrain.
       const along = Math.floor(ang * R)
       const depth = Math.floor(e)
@@ -170,7 +297,7 @@ function frame(p, opt) {
   opt = opt || {}; opt0 = { p }
   const renderHeight = H + 120
  const B = new Buf(W, renderHeight)
- sky(B)
+ sky(B, p, opt)
  planet(B, p, opt)
 
  // Modern urban surface beneath the City landmarks.
