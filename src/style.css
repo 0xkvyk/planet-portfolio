@@ -926,3 +926,270 @@ body.exploring-underground #fossil-prompt {
     grid-template-columns: 1fr;
   }
 }
+
+/* Right-side portfolio destination cards */
+
+#destination-cards {
+  position: fixed;
+  top: 76px;
+  right: 24px;
+  z-index: 12;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  width: 218px;
+}
+
+#destination-cards button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+
+  position: relative;
+
+  width: 100%;
+  min-height: 72px;
+  padding: 14px;
+
+  box-sizing: border-box;
+
+  background: rgba(14, 22, 35, 0.94);
+  border: 1px solid rgba(130, 151, 180, 0.24);
+  border-radius: 9px;
+
+  color: #d5dfed;
+  box-shadow: none;
+
+  cursor: pointer;
+
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.destination-number {
+  font: 11px monospace;
+  color: #8393a8;
+}
+
+.destination-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.destination-text strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.destination-text small {
+  display: block;
+  margin-top: 5px;
+  color: #9daabd;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.destination-indicator {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #465365;
+}
+
+#destination-cards button:hover {
+  background: #1a2636;
+  border-color: #748398;
+}
+
+#destination-cards button.current-region {
+  background: rgba(229, 174, 98, 0.07);
+  border-color: rgba(229, 174, 98, 0.42);
+}
+
+#destination-cards button.current-region strong,
+#destination-cards button.current-region .destination-number {
+  color: #efc686;
+}
+
+#destination-cards button.current-region .destination-indicator {
+  background: #e5ae62;
+}
+
+#destination-cards button.destination-arrived {
+  border-left: 3px solid #e5ae62;
+}
+
+#destination-cards button.travelling {
+  border-color: #e5ae62;
+  background: #292722;
+  color: #ffd58a;
+}
+
+#destination-cards button.travelling .destination-indicator {
+  background: #e5ae62;
+  animation: destination-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes destination-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .3; }
+}
+
+#destination-cards button:focus-visible {
+  outline: 2px solid #e5ae62;
+  outline-offset: 3px;
+}
+
+/* Keep cinematic expeditions unobstructed. */
+
+
+
+/* Compact wildlife and movement dock. */
+
+.controls {
+  left: 24px;
+  right: auto;
+  bottom: 18px;
+
+  width: max-content;
+  max-width: calc(100% - 48px);
+
+  transform: none;
+}
+
+/* Responsive destination cards */
+
+@media (max-width: 700px) {
+  #destination-cards {
+    right: 12px;
+    top: 65px;
+    width: 150px;
+    gap: 6px;
+  }
+
+  #destination-cards button {
+    min-height: 44px;
+    padding: 9px;
+    gap: 8px;
+  }
+
+  .destination-text strong {
+    font-size: 12px;
+  }
+
+  .destination-text small {
+    display: none;
+  }
+
+  .controls {
+    left: 12px;
+    bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #destination-cards button {
+    transition: none;
+  }
+
+  #destination-cards button.travelling .destination-indicator {
+    animation: none;
+  }
+}
+
+/* Persistent destination navigation.
+   Camera movement must never hide the navigation interface. */
+
+body #destination-cards,
+body.exploring-alpine #destination-cards,
+body.exploring-underground #destination-cards {
+  position: fixed;
+  visibility: visible !important;
+  opacity: 1 !important;
+  display: flex !important;
+  pointer-events: auto !important;
+  z-index: 12;
+}
+
+body #destination-cards button[data-angle],
+body.exploring-alpine #destination-cards button[data-angle],
+body.exploring-underground #destination-cards button[data-angle] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+
+/* Consistent contextual landmark instructions */
+
+#house-prompt,
+#mountain-prompt,
+#boat-prompt,
+#fossil-prompt {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  bottom: 32px;
+  transform: translateX(-50%);
+  z-index: 15;
+  width: max-content;
+  max-width: calc(100% - 40px);
+}
+
+#house-prompt[hidden],
+#mountain-prompt[hidden],
+#boat-prompt[hidden],
+#fossil-prompt[hidden] {
+  display: none;
+}
+
+#house-prompt button,
+#mountain-prompt button,
+#boat-prompt button,
+#fossil-prompt button {
+  min-height: 44px;
+  padding: 13px 22px;
+  box-sizing: border-box;
+  background: rgba(14, 22, 35, 0.95);
+  border: 1px solid rgba(229, 174, 98, 0.65);
+  border-radius: 8px;
+  color: #f0d4a6;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: normal;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+
+#house-prompt button:hover,
+#mountain-prompt button:hover,
+#boat-prompt button:hover,
+#fossil-prompt button:hover {
+  background: #202633;
+  border-color: #e5ae62;
+}
+
+#house-prompt button:focus-visible,
+#mountain-prompt button:focus-visible,
+#boat-prompt button:focus-visible,
+#fossil-prompt button:focus-visible {
+  outline: 2px solid #e5ae62;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  #house-prompt,
+  #mountain-prompt,
+  #boat-prompt,
+  #fossil-prompt {
+    bottom: 85px;
+  }
+}
