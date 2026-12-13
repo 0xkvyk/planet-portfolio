@@ -54,7 +54,6 @@ programmatically using a custom pixel-art rendering engine.
 
 ---
 
-
 ## Visual Architecture
 
 ### Application Architecture
@@ -833,6 +832,351 @@ from being used in incompatible environments.
 
 The wildlife system operates independently of the four primary
 portfolio landmark sequences.
+
+---
+
+<!-- WILDLIFE-DOCS-START -->
+
+### Complete Animal Catalogue
+
+The planet currently supports 27 unique animal types.
+
+The following table is generated from the actual animal catalogue
+and signature-action configurations.
+
+| Animal | Habitat | Signature behaviour | Action identifier | Base interval | Duration | Action restriction |
+|---|---|---|---|---:|---:|---|
+| Cat | city | Grooming | `groom` | 19s | 4s | Land |
+| Dog | city | Scratching the ear | `scratch-ear` | 17s | 3s | Land |
+| Rabbit | city | Binky jump | `binky` | 12s | 2s | Land |
+| Guinea Pig | city | Popcorn jump | `popcorn` | 14s | 2s | Land |
+| Fox | alps | Snow pounce | `snow-pounce` | 21s | 3s | Land |
+| Panda | alps | Eating bamboo | `eat-bamboo` | 24s | 5s | Land |
+| Tiger | alps | Stretching | `stretch` | 25s | 4s | Land |
+| Leopard | alps | Pouncing | `pounce` | 22s | 3s | Land |
+| Camel | desert | Kneeling | `kneel` | 30s | 5s | Land |
+| Kangaroo | desert | Showing joey | `show-joey` | 24s | 4s | Land |
+| Blue Whale | water | Blowhole spray | `blow` | 28s | 6s | Water |
+| Orca | water | Breaching | `breach` | 23s | 4s | Water |
+| Octopus | water | Ink release | `ink` | 25s | 3s | Water |
+| Clownfish | water | Darting | `dart` | 14s | 2s | Water |
+| Sea Turtle | shore | Resting | `rest` | 28s | 5s | Water |
+| Otter | shore | Floating | `float` | 20s | 4s | Water |
+| Penguin | shore | Belly sliding | `belly-slide` | 18s | 3s | Land |
+| Walrus | shore | Splashing | `splash` | 25s | 3s | Water |
+| Butterfly | sky | Resting on flowers | `flower-rest` | 16s | 4s | No wet/dry action restriction |
+| Bee | sky | Pollen activity | `pollen` | 18s | 3s | No wet/dry action restriction |
+| Dragon | sky | Fire breathing | `fire` | 24s | 3s | No wet/dry action restriction |
+| Fennec Fox | desert | Digging | `dig` | 18s | 3s | Land |
+| Armadillo | desert | Rolling | `roll` | 20s | 3s | Land |
+| Alpine Ibex | alps | Mountain hop | `mountain-hop` | 16s | 2s | Land |
+| Snow Leopard | alps | Wrapping tail around body | `tail-blanket` | 28s | 5s | Land |
+| Pigeon | sky | Barrel roll | `barrel-roll` | 22s | 3s | No wet/dry action restriction |
+| Phoenix | sky | Flare | `flare` | 30s | 4s | No wet/dry action restriction |
+
+The base interval is not an exact repetition period.
+Each resident receives an individual deterministic timing offset.
+
+Action restrictions describe wet/dry behaviour checks,
+not the complete movement or habitat rules.
+
+<!-- WILDLIFE-DOCS-END -->
+
+
+### Wildlife Behaviour Scheduling
+
+Every animal has a dedicated behaviour configuration containing:
+
+- A unique signature-action identifier.
+- A base waiting interval measured in seconds.
+- An active action duration measured in seconds.
+
+The implementation is located in:
+
+`src/planet-art/animal-behaviour.js`
+
+The behaviour system evaluates each resident independently.
+
+#### Deterministic Timing
+
+A numeric resident identifier is converted into a deterministic seed:
+
+```javascript
+const seed =
+  ((id * 2654435761) >>> 0) / 4294967296
+```
+
+The seed introduces an individual variation of up to eight seconds
+into the configured waiting interval:
+
+```javascript
+const interval = config.interval + seed * 8
+const cycle = interval + config.duration
+
+const time =
+  (age - 3 + seed * interval) % cycle
+```
+
+The complete cycle consists of a waiting period followed by the
+configured active-action duration.
+
+Residents therefore do not all perform their signature actions
+simultaneously.
+
+For example, the cat has a base waiting interval of 19 seconds
+and an action duration of four seconds.
+
+Its individual waiting interval can range from 19 seconds to
+almost 27 seconds, depending on its identifier.
+
+The corresponding complete behaviour cycle ranges from 23 seconds
+to almost 31 seconds.
+
+#### Initial Settling Period
+
+Special actions are disabled during the first three seconds
+of a resident's lifetime.
+
+Ordinary roaming is returned during this initial period.
+
+#### Normalized Action Progress
+
+When an action becomes active, its progress is calculated as:
+
+```javascript
+const progress =
+  (time - interval) / config.duration
+```
+
+The result represents normalized action progress from zero
+towards one.
+
+A sinusoidal strength envelope is calculated using:
+
+```javascript
+const strength = Math.sin(progress * Math.PI)
+```
+
+This allows action intensity to increase gradually, peak near
+the middle of the action and decrease towards completion.
+
+#### Behaviour Selection
+
+```mermaid
+flowchart TD
+    A["Resident name, ID and age"] --> B{"Behaviour configured?"}
+    B -->|No| Z["Ordinary roaming"]
+    B -->|Yes| C{"Reduced motion or younger than 3 seconds?"}
+    C -->|Yes| Z
+    C -->|No| D["Calculate individual timing seed"]
+    D --> E["Calculate interval and cycle progress"]
+    E --> F{"Action window reached?"}
+    F -->|No| Z
+    F -->|Yes| G{"Environment permits action?"}
+    G -->|No| Z
+    G -->|Yes| H["Calculate normalized progress"]
+    H --> I["Calculate sinusoidal action strength"]
+    I --> J["Return active signature behaviour"]
+```
+
+### Environmental Restrictions
+
+Signature actions are classified using land-only and water-only
+action sets.
+
+Land actions are suppressed when a resident is wet.
+
+Water actions are suppressed when a resident is not wet.
+
+Examples include:
+
+- Orca breaching is suppressed outside water.
+- Octopus ink release is suppressed outside water.
+- Penguin belly sliding is suppressed while wet.
+- Fennec fox digging is suppressed while wet.
+
+Actions outside these two sets are not restricted by this particular
+wet/dry classifier.
+
+Other habitat and movement rules are handled by the wildlife system.
+
+### Radial Wildlife Placement
+
+Animals are positioned using the curved planetary coordinate system.
+
+The world radius incorporates the environmental surface, movement
+height, falling displacement and action-specific lift:
+
+```javascript
+const r =
+  waterline + height + fall + action.lift
+```
+
+The resident's screen position is calculated using:
+
+```javascript
+const x =
+  cx + r * Math.sin(f) + action.horizontal
+
+const y =
+  cy - r * Math.cos(f)
+```
+
+The renderer uses the resident's direction, action-specific rotation
+and sprite orientation when drawing the animal.
+
+```javascript
+blit(target, action.sprite, x, y,
+  f + action.rotation, {
+    flip: (route.dir < 0) !== action.flip
+  }
+)
+```
+
+This permits action-specific motion while preserving placement
+relative to the planet.
+
+### Coastal Clipping
+
+Water-based residents near the coastline receive a specialized
+pixel-rendering target.
+
+The target converts individual destination pixels back into
+world angular coordinates.
+
+Only pixels inside the ocean quadrant, from 180 degrees
+inclusive to 270 degrees exclusive, are accepted.
+
+This prevents portions of marine animal sprites from extending
+onto neighbouring land during the applicable coastal rendering path.
+
+### Environmental Contact Effects
+
+Animal actions can produce supplementary visual effects based on:
+
+- Active behaviour.
+- Position.
+- Movement direction.
+- Wet or dry environment.
+- Local environmental surface height.
+
+Additional short-lived contact particles are rendered for eligible
+non-insect, non-sky residents during initial surface contact.
+
+These effects are suppressed when reduced motion is enabled.
+
+### Pigeon Artwork and Animation
+
+The pigeon replaces the earlier scarlet macaw.
+
+Its dedicated artwork is implemented in:
+
+`src/planet-art/pigeon.js`
+
+The sprite uses a fixed 23 by 19 pixel buffer.
+
+Two animation modes are available:
+
+- Flight.
+- Ground walking.
+
+Each mode uses six selectable frame phases.
+
+#### Flight Artwork
+
+- Articulated near and far wings.
+- Layered primary feathers.
+- Dark wing bands.
+- Tapered tail.
+- Grey-blue body.
+- Iridescent neck highlights.
+- Small amber eye.
+- Tucked feet.
+
+#### Ground Artwork
+
+- Folded wings.
+- Rounded breast.
+- Head-bobbing animation.
+- Alternating feet.
+- Compact standing proportions.
+
+Sprites are cached using a key containing the movement mode
+and frame phase.
+
+The current signature-action configuration remains a barrel roll.
+
+Ground-walking artwork exists, but dedicated rooftop landing,
+pavement pecking and urban ground-behaviour integration have not
+been established by the supplied implementation.
+
+### Extended Animal Artwork
+
+The extended animal module contains dedicated sprite factories for:
+
+- Fennec fox.
+- Armadillo.
+- Alpine ibex.
+- Snow leopard.
+- Phoenix.
+
+The pigeon uses its own separate artwork module.
+
+The extended catalogue and sprite factory mapping connect these
+animal types to the wildlife renderer.
+
+### Wildlife Rendering Architecture
+
+```mermaid
+flowchart TD
+    A["Animal catalogue"] --> B["Resident"]
+    B --> C["Habitat and movement route"]
+    B --> D["Individual behaviour scheduler"]
+    C --> E["Position and orientation"]
+    D --> F["Action pose and displacement"]
+    G["Handcrafted sprite factories"] --> F
+    E --> H["Radial placement"]
+    F --> H
+    H --> I{"Coastal clipping required?"}
+    I -->|Yes| J["Ocean pixel restriction"]
+    I -->|No| K["Normal sprite rendering"]
+    J --> L["Environmental action effects"]
+    K --> L
+    L --> M["Final planet frame"]
+```
+
+### Reduced-Motion Behaviour
+
+The behaviour scheduler returns ordinary roaming when reduced
+motion is enabled.
+
+This disables signature actions in the behaviour-selection layer.
+
+The wildlife renderer also suppresses eligible initial-contact
+particle effects.
+
+Reduced-motion support does not automatically establish that every
+application animation has been independently accessibility-tested.
+
+### Wildlife Regression Testing
+
+The automated behaviour tests verify that:
+
+1. Exactly 27 individual behaviour configurations exist.
+2. Every registered animal has a corresponding configuration.
+3. All 27 signature-action identifiers are unique.
+4. Each animal can enter its configured active-action state.
+5. Action progress remains within the normalized range.
+6. Action strength remains finite.
+7. Reduced motion disables special actions.
+8. Selected land and water restrictions are enforced.
+
+Additional artwork tests validate animal sprite dimensions,
+palette values and frame variation.
+
+The behaviour tests exercise the scheduler directly. They do not
+independently prove that every special action is visually correct
+during normal browser exploration.
 
 ---
 
